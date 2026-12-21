@@ -460,3 +460,13 @@ html.dark .shimmer::after {
     animation: none;
   }
 }
+
+/* PDF viewer print blocking */
+@media print {
+  .pdf-page-viewer,
+  .pdf-page-viewer canvas,
+  .document-preview-panel {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}

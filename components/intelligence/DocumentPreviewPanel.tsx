@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ExternalLink, FileText, X } from "lucide-react";
+import { FileText, X } from "lucide-react";
 import { Shimmer } from "@/components/ui/Shimmer";
+import { PdfPageViewer } from "@/components/documents/PdfPageViewer";
 
 export type PreviewDocument = {
   id: string;
@@ -72,8 +73,7 @@ export function DocumentPreviewPanel({
           href={doc.href}
           className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-slate-800 dark:hover:text-slate-100"
         >
-          Open
-          <ExternalLink className="h-3 w-3" />
+          Details
         </Link>
         <button
           type="button"
@@ -85,7 +85,7 @@ export function DocumentPreviewPanel({
         </button>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-auto p-4">
+      <div className="document-preview-panel flex-1 min-h-0 overflow-auto p-4">
         {!loaded && !error && (
           <div className="h-full min-h-[16rem]" aria-busy="true" aria-label="Loading document">
             <Shimmer className="h-full min-h-[16rem] w-full rounded-xl" />
@@ -100,10 +100,9 @@ export function DocumentPreviewPanel({
           </p>
         )}
         {loaded && !loaded.filePurgedAt && isPdf && (
-          <iframe
-            src={`${fileUrl}#view=FitH`}
-            title={title}
-            className="h-full min-h-[70vh] w-full rounded-lg border border-gray-200 bg-white shadow-sm dark:border-white/10"
+          <PdfPageViewer
+            fileUrl={fileUrl}
+            className="h-full min-h-[70vh]"
           />
         )}
         {loaded && !loaded.filePurgedAt && !isPdf && isImage && (
@@ -116,10 +115,7 @@ export function DocumentPreviewPanel({
         )}
         {loaded && !loaded.filePurgedAt && !isPdf && !isImage && (
           <div className="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-600 dark:border-white/10 dark:bg-[#111827] dark:text-slate-300">
-            <p>This file type opens best in a new tab.</p>
-            <a href={fileUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-[#2563eb] hover:underline">
-              Open file
-            </a>
+            <p>This file type is not previewable.</p>
           </div>
         )}
       </div>

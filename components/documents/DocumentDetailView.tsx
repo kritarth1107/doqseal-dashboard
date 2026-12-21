@@ -28,6 +28,7 @@ import { withOrgHeaders } from "@/lib/client-api";
 import { buildWebhookPayloadPreview } from "@/lib/document-api";
 import { resolveMediaUrl } from "@/lib/media-url";
 import { StoredDocument } from "@/types/extraction";
+import { PdfPageViewer } from "@/components/documents/PdfPageViewer";
 
 function StatusBadge({ status }: { status: string }) {
   if (status === "processing") {
@@ -241,36 +242,6 @@ function CopyButton({ value, label = "Copy" }: { value: string; label?: string }
 
 type PageTab = { page: number; title: string };
 
-function derivePageTabs(
-  extracted: Record<string, unknown> | null
-): PageTab[] {
-  const pages = extracted?.pages;
-  if (Array.isArray(pages) && pages.length > 0) {
-    return pages
-      .map((entry, index) => {
-        if (!entry || typeof entry !== "object") return null;
-        const row = entry as Record<string, unknown>;
-        const pageNum =
-          typeof row.page === "number"
-            ? row.page
-            : Number(row.page) || index + 1;
-        const title =
-          typeof row.title === "string" && row.title.trim()
-            ? row.title.trim()
-            : `Page ${pageNum}`;
-        return { page: pageNum, title };
-      })
-      .filter((tab): tab is PageTab => Boolean(tab));
-  }
-
-  const pageCount =
-    typeof extracted?.page_count === "number" ? extracted.page_count : 2;
-  return Array.from({ length: Math.max(1, pageCount) }, (_, i) => ({
-    page: i + 1,
-    title: `Page ${i + 1}`,
-  }));
-}
-
 function asExtractionRecord(
   extracted: StoredDocument["extractedJson"]
 ): Record<string, unknown> | null {
@@ -315,6 +286,7 @@ export function DocumentDetailView({
   const [showReprocessModal, setShowReprocessModal] = useState(false);
   const [reprocessContext, setReprocessContext] = useState("");
   const [pdfPage, setPdfPage] = useState(1);
+  const [realPdfPageCount, setRealPdfPageCount] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<DetailTab>("extraction");
   const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
   const [timelineLoading, setTimelineLoading] = useState(false);
@@ -369,10 +341,45 @@ export function DocumentDetailView({
     [doc?.extractedJson]
   );
 
-  const pageTabs = useMemo(
-    () => (doc ? derivePageTabs(extracted) : [{ page: 1, title: "Page 1" }]),
-    [doc, extracted]
-  );
+  const pageTabs = useMemo(() => {
+    if (!doc) return [{ page: 1, title: "Page 1" }];
+    
+    const pageCount = realPdfPageCount ?? (
+      typeof extracted?.page_count === "number" ? extracted.page_count : 1
+    );
+    
+    const pages = extracted?.pages;
+    if (Array.isArray(pages) && pages.length > 0) {
+      const derived = pages
+        .map((entry, index) => {
+          if (!entry || typeof entry !== "object") return null;
+          const row = entry as Record<string, unknown>;
+          const pageNum =
+            typeof row.page === "number"
+              ? row.page
+              : Number(row.page) || index + 1;
+          const title =
+            typeof row.title === "string" && row.title.trim()
+              ? row.title.trim()
+              : `Page ${pageNum}`;
+          return { page: pageNum, title };
+        })
+        .filter((tab): tab is PageTab => Boolean(tab));
+      
+      for (let i = 1; i <= pageCount; i++) {
+        if (!derived.some((t) => t.page === i)) {
+          derived.push({ page: i, title: `Page ${i}` });
+        }
+      }
+      derived.sort((a, b) => a.page - b.page);
+      return derived;
+    }
+    
+    return Array.from({ length: Math.max(1, pageCount) }, (_, i) => ({
+      page: i + 1,
+      title: `Page ${i + 1}`,
+    }));
+  }, [doc, extracted, realPdfPageCount]);
 
   useEffect(() => {
     if (!pageTabs.some((tab) => tab.page === pdfPage)) {
@@ -599,55 +606,25 @@ export function DocumentDetailView({
               <div className="border border-gray-200 dark:border-zinc-800 rounded-xl overflow-hidden bg-gray-50 dark:bg-zinc-950/40">
                 <div className="flex items-center justify-between px-3 py-2 border-b border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs">
                   <span className="text-gray-500">Preview</span>
-                  <a
-                    href={fileUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-gray-900 dark:text-zinc-100 hover:underline"
-                  >
-                    Open file
-                  </a>
                 </div>
-                {doc.mimeType.includes("pdf") && pageTabs.length > 1 && (
-                  <div className="flex flex-wrap gap-1 px-3 py-2 border-b border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
-                    {pageTabs.map((tab) => (
-                      <button
-                        key={`${tab.page}-${tab.title}`}
-                        type="button"
-                        onClick={() => setPdfPage(tab.page)}
-                        className={`px-2 py-1 rounded text-[11px] font-medium ${
-                          pdfPage === tab.page
-                            ? "bg-gray-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
-                            : "text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800"
-                        }`}
-                      >
-                        {tab.page}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <div className="p-3">
-                  {doc.mimeType.includes("pdf") ? (
-                    <div
-                      className="overflow-hidden rounded-lg border border-gray-200 dark:border-zinc-800 bg-white"
-                      style={{ height: "420px" }}
-                    >
-                      <iframe
-                        src={`${fileUrl}#page=${pdfPage}&view=FitH`}
-                        className="h-full w-full"
-                        title={`PDF page ${pdfPage}`}
-                        key={pdfPage}
-                      />
-                    </div>
-                  ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
+                {doc.mimeType.includes("pdf") ? (
+                  <PdfPageViewer
+                    fileUrl={fileUrl}
+                    initialPage={pdfPage}
+                    onDocumentLoaded={(numPages) => setRealPdfPageCount(numPages)}
+                    onPageChange={(page) => setPdfPage(page)}
+                    className="min-h-[480px]"
+                  />
+                ) : (
+                  <div className="p-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={fileUrl}
                       alt="Preview"
                       className="w-full rounded-lg border border-gray-200 dark:border-zinc-800"
                     />
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
 
               <div>
