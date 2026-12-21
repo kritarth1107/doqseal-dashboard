@@ -1,13 +1,20 @@
+import "server-only";
 import { getHeadersFromRequest } from "@/lib/header-utils";
 
 /**
  * Backend API base URL, always with a trailing slash.
+ * Prefers the server-only `BACKEND_INTERNAL_URL` (read at runtime) over the
+ * legacy `NEXT_PUBLIC_API_URL` (baked at build time).
  * Call sites append paths like `kingdom/login-request` (no leading slash).
  */
 export function getApiUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_API_URL?.trim();
+  const raw =
+    process.env.BACKEND_INTERNAL_URL?.trim() ||
+    process.env.NEXT_PUBLIC_API_URL?.trim();
   if (!raw) {
-    throw new Error("NEXT_PUBLIC_API_URL is not configured");
+    throw new Error(
+      "Backend URL is not configured. Set BACKEND_INTERNAL_URL (preferred) or NEXT_PUBLIC_API_URL."
+    );
   }
   return raw.endsWith("/") ? raw : `${raw}/`;
 }

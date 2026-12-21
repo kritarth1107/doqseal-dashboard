@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 const cookieJar = new Map<string, string>();
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: (name: string) => (cookieJar.has(name) ? { value: cookieJar.get(name) } : undefined) }),
@@ -21,7 +23,8 @@ function request(body: unknown, signal?: AbortSignal) {
 describe("POST /api/intelligence/chat/stream", () => {
   const realFetch = global.fetch;
   beforeEach(() => {
-    process.env.NEXT_PUBLIC_API_URL = "https://api.example.test/api/v1/";
+    process.env.BACKEND_INTERNAL_URL = "https://api.example.test/api/v1/";
+    delete process.env.NEXT_PUBLIC_API_URL;
     cookieJar.clear();
     cookieJar.set("session_token", "tok");
   });

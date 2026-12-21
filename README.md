@@ -266,7 +266,7 @@ Base URL local: `http://localhost:3030/api/{API_VERSION}/…`
 Prod (Container App):  
 `https://doqseal-prod-backend.graybush-3e61ef54.centralindia.azurecontainerapps.io/api/v1/`
 
-> Note: backend `.env.example` may use `API_VERSION=v1.0.0` while prod dashboard build arg uses `/api/v1/`. **Keep dashboard `NEXT_PUBLIC_API_URL` and backend route prefix aligned** for the environment you run.
+> Note: backend `.env.example` may use `API_VERSION=v1.0.0` while prod dashboard build arg uses `/api/v1/`. **Keep dashboard `BACKEND_INTERNAL_URL` (or fallback `NEXT_PUBLIC_API_URL`) and backend route prefix aligned** for the environment you run.
 
 | Prefix | Purpose |
 |--------|---------|
@@ -383,7 +383,7 @@ Dashboard BFF: `app/api/projects/[projectId]/route.ts` (GET + PATCH).
 1. MongoDB + RabbitMQ  
 2. Backend `:3030`  
 3. AI worker (+ `run-health.sh` on `:3031`)  
-4. Dashboard `:3000` with `NEXT_PUBLIC_API_URL` pointing at backend  
+4. Dashboard `:3000` with `BACKEND_INTERNAL_URL` (or `NEXT_PUBLIC_API_URL`) pointing at backend  
 
 ### Dashboard
 
@@ -420,7 +420,9 @@ cp .env.example .env       # AES_SECRET must match backend
 ### Environment variable **names** (no secret values)
 
 **Dashboard (`.env.local`):**  
-`NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_ESIGN_ENABLED`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_ID`, `GITHUB_SECRET`, `LINKEDIN_ID`, `LINKEDIN_SECRET`, `X_ID`, `X_SECRET`
+`BACKEND_INTERNAL_URL` (preferred, runtime), `NEXT_PUBLIC_API_URL` (fallback, bake at build), `NEXT_PUBLIC_ESIGN_ENABLED`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_ID`, `GITHUB_SECRET`, `LINKEDIN_ID`, `LINKEDIN_SECRET`, `X_ID`, `X_SECRET`
+
+> **Backend URL resolution:** Server-side code (`lib/backend-client.ts`) prefers `BACKEND_INTERNAL_URL` (read at runtime) over `NEXT_PUBLIC_API_URL` (baked at build). In production containers, set `BACKEND_INTERNAL_URL=http://backend:3030/api/v1.0.0/` at runtime for internal Docker network traffic. For local dev, either variable works.
 
 **Backend:**  
 `NODE_ENV`, `PORT`, `API_VERSION`, `CORS_ORIGINS`, `LIVE_FRONTEND_URL`, `MONGODB_URI`, `JWT_SECRET`, `JWT_VALIDITY`, `AES_SECRET`, `RESEND_API`, `EMAIL_FROM`, `LOG_LEVEL`, `AMQP_URI`, `EXTRACTION_QUEUE`, `STORAGE_ROOT`, `AI_ENGINE_URL`, `AZURE_STORAGE_CONNECTION_STRING`, `AZURE_STORAGE_CONTAINER`, `ESIGN_ENABLED`
@@ -459,7 +461,8 @@ GitHub OIDC secrets (names): `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCR
 2. GHA logs into Azure via OIDC.  
 3. `az acr build` builds the image in ACR.  
 4. Updates Web App container config **or** Container App revision.  
-5. Dashboard build receives build-arg `NEXT_PUBLIC_API_URL` pointing at the **prod backend** URL.
+5. Dashboard build receives build-arg `NEXT_PUBLIC_API_URL` pointing at the **prod backend** URL.  
+   At container runtime, set `BACKEND_INTERNAL_URL` to the internal Docker network URL (e.g. `http://backend:3030/api/v1.0.0/`) to avoid external hops.
 
 ### Agent rule for deploys
 
@@ -473,6 +476,8 @@ GitHub OIDC secrets (names): `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCR
 ## 14. Dashboard BFF conventions
 
 - Prefer `backendFetch` + `parseBackendJson` from `lib/backend-client.ts`
+- `lib/backend-client.ts` is **server-only** (guarded via `import "server-only"`) — never import it from client components
+- Backend URL is resolved at runtime from `BACKEND_INTERNAL_URL`, falling back to `NEXT_PUBLIC_API_URL`
 - Always forward org via `withOrgHeaders(activeOrgId, …)` from client
 - Session: read `session_token` cookie in route handlers
 - Do **not** call Mongo or RabbitMQ from the dashboard — only the backend/AI do
