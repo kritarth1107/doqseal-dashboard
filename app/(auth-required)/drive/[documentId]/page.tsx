@@ -1,16 +1,12 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+type Props = {
+  params: Promise<{ documentId: string }>;
+};
 
-export default function DriveDocumentRedirect() {
-  const params = useParams<{ documentId: string }>();
-  const router = useRouter();
-  const documentId = String(params.documentId || "");
-
-  useEffect(() => {
-    router.replace(documentId ? `/view/${documentId}` : "/drive");
-  }, [documentId, router]);
-
-  return null;
+/** /drive/:id → /drive/view/:id */
+export default async function DriveDocumentRedirect({ params }: Props) {
+  const { documentId } = await params;
+  if (!documentId) redirect("/drive");
+  redirect(`/drive/view/${documentId}`);
 }

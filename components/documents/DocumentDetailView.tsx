@@ -12,6 +12,7 @@ import {
   Copy,
   Download,
   FileText,
+  Fingerprint,
   Loader2,
   RefreshCw,
   Trash2,
@@ -22,13 +23,15 @@ import {
   Shield,
 } from "lucide-react";
 import { toast } from "sonner";
-import { ExtractionFields } from "@/components/ExtractionFields";
+import { ExtractionFieldsPanel } from "@/components/documents/ExtractionFieldsPanel";
+import { FileMetadataViewer } from "@/components/documents/FileMetadataViewer";
+import { PdfPageViewer } from "@/components/documents/PdfPageViewer";
+import { RawDataViewer } from "@/components/documents/RawDataViewer";
 import { useAuth } from "@/components/AuthProvider";
 import { withOrgHeaders } from "@/lib/client-api";
 import { buildWebhookPayloadPreview } from "@/lib/document-api";
 import { resolveMediaUrl } from "@/lib/media-url";
 import { StoredDocument } from "@/types/extraction";
-import { PdfPageViewer } from "@/components/documents/PdfPageViewer";
 
 function StatusBadge({ status }: { status: string }) {
   if (status === "processing") {
@@ -62,7 +65,7 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-type DetailTab = "extraction" | "json" | "activity";
+type DetailTab = "extraction" | "rawdata" | "metadata" | "activity";
 
 type TimelineActor = {
   userId: string;
@@ -256,16 +259,14 @@ export function documentHref(doc: {
 }) {
   const documentId = doc.documentId || doc.id;
   if (!documentId) return "/drive";
-  // Drive / no-project docs — dedicated viewer (avoids /documents redirect conflict)
   if (!doc.projectId) {
-    return `/view/${documentId}`;
+    return `/drive/view/${documentId}`;
   }
   return `/projects/${doc.projectId}/documents/${documentId}`;
 }
 
 type DocumentDetailViewProps = {
   documentId: string;
-  /** When set, document must belong to this project */
   expectedProjectId?: string | null;
   backHref: string;
   backLabel: string;
@@ -481,7 +482,7 @@ export function DocumentDetailView({
 
   if (!doc) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center bg-[#f8fafc] gap-3">
+      <div className="flex-1 flex flex-col items-center justify-center bg-[#f8fafc] dark:bg-[#0b1220] gap-3">
         <p className="text-sm text-gray-600 dark:text-slate-400">
           Document not found
         </p>
@@ -499,14 +500,16 @@ export function DocumentDetailView({
       (value) => value !== null && value !== undefined && value !== ""
     );
 
+  const webhookPayload = buildWebhookPayloadPreview(doc);
+
   return (
-    <div className="flex-1 flex flex-col min-h-0 bg-white">
+    <div className="flex-1 flex flex-col min-h-0 bg-[#f8fafc] dark:bg-[#0b1220]">
       {/* Header */}
-      <div className="border-b border-gray-200 px-4 sm:px-6 py-3 pt-16 sm:pt-20 shrink-0">
-        <div className="max-w-6xl mx-auto">
+      <div className="border-b border-gray-200 dark:border-zinc-800 px-6 py-4 pt-16 sm:pt-20 shrink-0 bg-white dark:bg-[#111827]">
+        <div className="w-full">
           <Link
             href={backHref}
-            className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-900 mb-2"
+            className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200 mb-3"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             {backLabel}
@@ -515,14 +518,14 @@ export function DocumentDetailView({
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg font-semibold text-gray-900 truncate">
+                <h1 className="text-lg font-semibold text-gray-900 dark:text-zinc-50 truncate">
                   {doc.displayTitle?.trim() || doc.originalFilename}
                 </h1>
                 <StatusBadge status={doc.status} />
               </div>
               {doc.displayTitle?.trim() &&
                 doc.displayTitle.trim() !== doc.originalFilename && (
-                  <p className="text-xs text-gray-500 mt-0.5 truncate">
+                  <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5 truncate">
                     {doc.originalFilename}
                   </p>
                 )}
@@ -537,7 +540,7 @@ export function DocumentDetailView({
                   doc.status === "processing" ||
                   Boolean(doc.filePurgedAt)
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-zinc-200 border border-gray-200 dark:border-zinc-700 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-50 bg-white dark:bg-zinc-900"
               >
                 {reprocessing ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -550,7 +553,7 @@ export function DocumentDetailView({
                 type="button"
                 onClick={handleDelete}
                 disabled={deleting || reprocessing}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 border border-red-200 rounded-lg hover:bg-red-50 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-50 bg-white dark:bg-zinc-900"
               >
                 {deleting ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -563,17 +566,18 @@ export function DocumentDetailView({
           </div>
 
           {doc.status === "processing" && (
-            <div className="mt-3 flex items-center gap-2 text-xs text-blue-700 bg-blue-50 border border-blue-100 rounded-lg px-3 py-2">
+            <div className="mt-3 flex items-center gap-2 text-xs text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50 rounded-lg px-3 py-2">
               <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
               Extracting fields…
             </div>
           )}
 
-          <div className="mt-4 flex gap-1 border-b border-gray-100 -mb-px">
+          <div className="mt-4 flex gap-1 border-b border-gray-100 dark:border-zinc-800 -mb-px">
             {(
               [
                 { id: "extraction" as const, label: "Extraction", icon: FileText },
-                { id: "json" as const, label: "JSON", icon: Braces },
+                { id: "rawdata" as const, label: "Raw Data", icon: Braces },
+                { id: "metadata" as const, label: "Metadata", icon: Fingerprint },
                 { id: "activity" as const, label: "Activity", icon: Clock },
               ] as const
             ).map((tab) => {
@@ -599,130 +603,102 @@ export function DocumentDetailView({
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
-        <div className="max-w-6xl mx-auto">
+      <div className="flex-1 overflow-y-auto px-6 py-5">
+        <div className="w-full">
           {activeTab === "extraction" ? (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              <div className="border border-gray-200 dark:border-zinc-800 rounded-xl overflow-hidden bg-gray-50 dark:bg-zinc-950/40">
-                <div className="flex items-center justify-between px-3 py-2 border-b border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs">
-                  <span className="text-gray-500">Preview</span>
-                </div>
-                {doc.mimeType.includes("pdf") ? (
-                  <PdfPageViewer
-                    fileUrl={fileUrl}
-                    initialPage={pdfPage}
-                    onDocumentLoaded={(numPages) => setRealPdfPageCount(numPages)}
-                    onPageChange={(page) => setPdfPage(page)}
-                    className="min-h-[480px]"
-                  />
-                ) : (
-                  <div className="p-3">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={fileUrl}
-                      alt="Preview"
-                      className="w-full rounded-lg border border-gray-200 dark:border-zinc-800"
-                    />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 h-full">
+              <div className="lg:col-span-6 xl:col-span-7">
+                <div className="border border-gray-200 dark:border-zinc-800 rounded-xl overflow-hidden bg-white dark:bg-zinc-950/40 h-[600px] lg:h-[calc(100vh-280px)] lg:min-h-[500px] flex flex-col">
+                  <div className="flex items-center justify-between px-3 py-2 border-b border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs shrink-0">
+                    <span className="text-gray-500 dark:text-zinc-400">Preview</span>
+                    <a
+                      href={fileUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 text-gray-900 dark:text-zinc-100 hover:text-[#2563eb] dark:hover:text-[#3b82f6]"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Download
+                    </a>
                   </div>
-                )}
+                  {doc.mimeType.includes("pdf") ? (
+                    <div className="flex-1 min-h-0">
+                      <PdfPageViewer
+                        fileUrl={fileUrl}
+                        initialPage={pdfPage}
+                        onDocumentLoaded={setRealPdfPageCount}
+                        onPageChange={setPdfPage}
+                        className="h-full min-h-0"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex-1 p-3 overflow-auto">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={fileUrl}
+                        alt="Preview"
+                        className="w-full rounded-lg border border-gray-200 dark:border-zinc-800"
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
 
-              <div>
-                {hasFields ? (
-                  <ExtractionFields
-                    data={extracted!}
-                    fieldConfidence={doc.fieldConfidence}
-                    documentId={doc.id}
-                    organisationId={activeOrgId}
-                    onSaved={(next) => {
-                      setDoc((prev) =>
-                        prev
-                          ? {
-                              ...prev,
-                              extractedJson: next as StoredDocument["extractedJson"],
-                              displayTitle:
-                                typeof next.suggested_title === "string"
-                                  ? next.suggested_title
-                                  : prev.displayTitle,
-                            }
-                          : prev
-                      );
-                      toast.success("Corrections saved");
-                      void loadTimeline();
-                    }}
-                  />
-                ) : (
-                  <div className="border border-gray-200 dark:border-zinc-800 rounded-xl p-8 text-center text-sm text-gray-500">
-                    {doc.status === "processing"
-                      ? "Extraction in progress…"
-                      : doc.status === "failed"
-                        ? doc.processingError || "Extraction failed."
-                        : "No extracted data yet."}
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : activeTab === "json" ? (
-            <div className="border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden bg-white dark:bg-zinc-950/60">
-              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-zinc-100 dark:border-zinc-800">
-                <div>
-                  <h3 className="text-sm font-medium text-zinc-900 dark:text-zinc-50">
-                    Webhook payload
-                  </h3>
-                  <p className="text-xs text-zinc-500 mt-0.5">
-                    Same shape sent on{" "}
-                    <code className="text-[11px]">document.processed</code>
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(
-                          JSON.stringify(buildWebhookPayloadPreview(doc), null, 2)
+              {/* Extracted Data - Right Column */}
+              <div className="lg:col-span-6 xl:col-span-5">
+                <div className="lg:h-[calc(100vh-280px)] lg:min-h-[500px] overflow-hidden">
+                  {hasFields ? (
+                    <ExtractionFieldsPanel
+                      data={extracted!}
+                      fieldConfidence={doc.fieldConfidence}
+                      documentId={doc.id}
+                      organisationId={activeOrgId}
+                      onSaved={(next) => {
+                        setDoc((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                extractedJson: next as StoredDocument["extractedJson"],
+                                displayTitle:
+                                  typeof next.suggested_title === "string"
+                                    ? next.suggested_title
+                                    : prev.displayTitle,
+                              }
+                            : prev
                         );
-                        toast.success("JSON copied");
-                      } catch {
-                        toast.error("Copy failed");
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                    Copy
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const blob = new Blob(
-                        [
-                          JSON.stringify(
-                            buildWebhookPayloadPreview(doc),
-                            null,
-                            2
-                          ),
-                        ],
-                        { type: "application/json" }
-                      );
-                      const url = URL.createObjectURL(blob);
-                      const a = document.createElement("a");
-                      a.href = url;
-                      a.download = `${doc.id}-document.processed.json`;
-                      a.click();
-                      URL.revokeObjectURL(url);
-                    }}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-[#2563eb] text-white rounded-lg hover:bg-[#1d4ed8]"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    Download JSON
-                  </button>
+                        toast.success("Corrections saved");
+                        void loadTimeline();
+                      }}
+                    />
+                  ) : (
+                    <div className="border border-gray-200 dark:border-zinc-800 rounded-xl p-8 text-center text-sm text-gray-500 dark:text-zinc-400 bg-white dark:bg-zinc-950/60 h-full flex items-center justify-center">
+                      {doc.status === "processing"
+                        ? "Extraction in progress…"
+                        : doc.status === "failed"
+                          ? doc.processingError || "Extraction failed."
+                          : "No extracted data yet."}
+                    </div>
+                  )}
                 </div>
               </div>
-              <pre className="p-4 text-[12px] leading-relaxed overflow-x-auto max-h-[70vh] text-zinc-800 dark:text-zinc-200 font-mono bg-zinc-50 dark:bg-zinc-900/50">
-                {JSON.stringify(buildWebhookPayloadPreview(doc), null, 2)}
-              </pre>
             </div>
+          ) : activeTab === "rawdata" ? (
+            <RawDataViewer
+              data={webhookPayload}
+              documentName={doc.displayTitle?.trim() || doc.originalFilename}
+              documentId={doc.id}
+            />
+          ) : activeTab === "metadata" ? (
+            <FileMetadataViewer
+              documentId={doc.id}
+              organisationId={activeOrgId}
+              documentInfo={{
+                originalFilename: doc.originalFilename,
+                mimeType: doc.mimeType,
+                size: doc.size,
+                contentHash: doc.contentHash,
+              }}
+            />
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
               <div className="lg:col-span-1 space-y-4">

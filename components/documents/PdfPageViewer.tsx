@@ -8,6 +8,8 @@ import {
   Minus,
   Plus,
   Maximize2,
+  Minimize2,
+  Expand,
   AlertCircle,
 } from "lucide-react";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
@@ -26,6 +28,8 @@ const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 2.5;
 const ZOOM_STEP = 0.25;
 const FIT_WIDTH_ZOOM = "fit";
+const PAGE_TURN_THRESHOLD = 80;
+const PAGE_TURN_COOLDOWN = 280;
 
 type ZoomLevel = number | typeof FIT_WIDTH_ZOOM;
 
@@ -53,12 +57,19 @@ export function PdfPageViewer({
   const [error, setError] = useState<string | null>(null);
   const [zoom, setZoom] = useState<ZoomLevel>(FIT_WIDTH_ZOOM);
   const [renderingPage, setRenderingPage] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isOverlayFullscreen, setIsOverlayFullscreen] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<PDFPageProxy | null>(null);
   const renderTaskRef = useRef<ReturnType<PDFPageProxy["render"]> | null>(null);
   const activeUrlRef = useRef<string>("");
+  const dragStartRef = useRef({ x: 0, y: 0, scrollLeft: 0, scrollTop: 0 });
+  const wheelDeltaRef = useRef(0);
+  const lastPageTurnRef = useRef(0);
 
   useEffect(() => {
     if (!fileUrl) return;
@@ -210,15 +221,146 @@ export function PdfPageViewer({
   const resetZoom = useCallback(() => setZoom(FIT_WIDTH_ZOOM), []);
 
   useEffect(() => {
+    const handleFullscreenChange = () => {
+      const nativeFullscreen = Boolean(
+        document.fullscreenElement ||
+          (document as Document & { webkitFullscreenElement?: Element })
+            .webkitFullscreenElement
+      );
+      setIsFullscreen(nativeFullscreen);
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "p") {
         e.preventDefault();
         e.stopPropagation();
       }
+      if (e.key === "Escape" && isOverlayFullscreen) {
+        setIsOverlayFullscreen(false);
+      }
     };
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
     document.addEventListener("keydown", handleKeyDown, true);
-    return () => document.removeEventListener("keydown", handleKeyDown, true);
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
+      document.removeEventListener("keydown", handleKeyDown, true);
+    };
+  }, [isOverlayFullscreen]);
+
+  const enterFullscreen = useCallback(async () => {
+    const container = containerRef.current;
+    if (!container) return;
+    try {
+      if (container.requestFullscreen) {
+        await container.requestFullscreen();
+      } else if ("webkitRequestFullscreen" in container) {
+        await (
+          container as HTMLDivElement & {
+            webkitRequestFullscreen: () => Promise<void>;
+          }
+        ).webkitRequestFullscreen();
+      } else {
+        setIsOverlayFullscreen(true);
+      }
+    } catch {
+      setIsOverlayFullscreen(true);
+    }
   }, []);
+
+  const exitFullscreen = useCallback(async () => {
+    if (isOverlayFullscreen) {
+      setIsOverlayFullscreen(false);
+      return;
+    }
+    try {
+      if (document.exitFullscreen) {
+        await document.exitFullscreen();
+      } else if ("webkitExitFullscreen" in document) {
+        await (
+          document as Document & { webkitExitFullscreen: () => Promise<void> }
+        ).webkitExitFullscreen();
+      }
+    } catch {
+      setIsOverlayFullscreen(false);
+    }
+  }, [isOverlayFullscreen]);
+
+  const toggleFullscreen = useCallback(() => {
+    if (isFullscreen || isOverlayFullscreen) {
+      void exitFullscreen();
+    } else {
+      void enterFullscreen();
+    }
+  }, [isFullscreen, isOverlayFullscreen, enterFullscreen, exitFullscreen]);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport || numPages < 1) return;
+
+    const onWheel = (e: WheelEvent) => {
+      const now = Date.now();
+      if (now - lastPageTurnRef.current < PAGE_TURN_COOLDOWN) {
+        e.preventDefault();
+        return;
+      }
+
+      const hasVerticalOverflow = viewport.scrollHeight > viewport.clientHeight + 1;
+      const atTop = viewport.scrollTop <= 1;
+      const atBottom =
+        viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 1;
+
+      if (hasVerticalOverflow && !((e.deltaY > 0 && atBottom) || (e.deltaY < 0 && atTop))) {
+        return;
+      }
+
+      e.preventDefault();
+      wheelDeltaRef.current += e.deltaY;
+
+      if (wheelDeltaRef.current > PAGE_TURN_THRESHOLD && currentPage < numPages) {
+        goToPage(currentPage + 1);
+        wheelDeltaRef.current = 0;
+        lastPageTurnRef.current = now;
+      } else if (wheelDeltaRef.current < -PAGE_TURN_THRESHOLD && currentPage > 1) {
+        goToPage(currentPage - 1);
+        wheelDeltaRef.current = 0;
+        lastPageTurnRef.current = now;
+      }
+    };
+
+    viewport.addEventListener("wheel", onWheel, { passive: false });
+    return () => viewport.removeEventListener("wheel", onWheel);
+  }, [currentPage, numPages, goToPage]);
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (e.button !== 0) return;
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const hasOverflow =
+      viewport.scrollWidth > viewport.clientWidth + 1 ||
+      viewport.scrollHeight > viewport.clientHeight + 1;
+    if (!hasOverflow) return;
+    setIsDragging(true);
+    dragStartRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      scrollLeft: viewport.scrollLeft,
+      scrollTop: viewport.scrollTop,
+    };
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging) return;
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const dx = e.clientX - dragStartRef.current.x;
+    const dy = e.clientY - dragStartRef.current.y;
+    viewport.scrollLeft = dragStartRef.current.scrollLeft - dx;
+    viewport.scrollTop = dragStartRef.current.scrollTop - dy;
+  };
+
+  const stopDragging = () => setIsDragging(false);
 
   const handleContextMenu = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
@@ -289,10 +431,16 @@ export function PdfPageViewer({
     );
   }
 
+  const inFullscreenMode = isFullscreen || isOverlayFullscreen;
+
   return (
     <div
       ref={containerRef}
-      className={`pdf-page-viewer flex flex-col bg-gray-50 dark:bg-zinc-950/40 rounded-xl overflow-hidden ${className}`}
+      className={`pdf-page-viewer flex flex-col bg-gray-50 dark:bg-zinc-950/40 overflow-hidden ${
+        isOverlayFullscreen
+          ? "fixed inset-0 z-50 h-screen w-screen rounded-none"
+          : `rounded-xl ${className}`
+      }`}
     >
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
         <div className="flex items-center gap-1">
@@ -352,41 +500,32 @@ export function PdfPageViewer({
           >
             <Plus className="w-4 h-4" />
           </button>
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="inline-flex items-center justify-center w-7 h-7 rounded-md text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800"
+            aria-label={inFullscreenMode ? "Exit fullscreen" : "Fullscreen"}
+            title={inFullscreenMode ? "Exit fullscreen" : "Fullscreen"}
+          >
+            {inFullscreenMode ? (
+              <Minimize2 className="w-4 h-4" />
+            ) : (
+              <Expand className="w-4 h-4" />
+            )}
+          </button>
         </div>
       </div>
 
-      {numPages > 1 && (
-        <div className="shrink-0 flex items-center gap-1 px-3 py-2 border-b border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 overflow-x-auto">
-          {pageButtons.map((item, idx) => {
-            if (item === "ellipsis-start" || item === "ellipsis-end") {
-              return (
-                <span
-                  key={item}
-                  className="px-1 text-xs text-gray-400 dark:text-zinc-500"
-                >
-                  …
-                </span>
-              );
-            }
-            return (
-              <button
-                key={`page-${item}-${idx}`}
-                type="button"
-                onClick={() => goToPage(item)}
-                className={`px-2 py-1 rounded text-[11px] font-medium transition-colors ${
-                  currentPage === item
-                    ? "bg-gray-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
-                    : "text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800"
-                }`}
-              >
-                {item}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      <div className="flex-1 overflow-auto p-4 flex items-start justify-center min-h-0">
+      <div
+        ref={viewportRef}
+        className={`flex-1 overflow-auto overscroll-contain p-4 flex items-start justify-center min-h-0 ${
+          isDragging ? "cursor-grabbing select-none" : typeof zoom === "number" ? "cursor-grab" : ""
+        }`}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={stopDragging}
+        onMouseLeave={stopDragging}
+      >
         <div className="relative">
           {renderingPage && (
             <div className="absolute inset-0 flex items-center justify-center bg-white/60 dark:bg-zinc-900/60 z-10">
@@ -401,6 +540,57 @@ export function PdfPageViewer({
           />
         </div>
       </div>
+
+      {numPages > 0 && (
+        <div className="shrink-0 flex items-center justify-center gap-2 px-3 py-2 border-t border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+          <button
+            type="button"
+            onClick={prevPage}
+            disabled={currentPage <= 1}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-700 dark:text-zinc-300 border border-gray-200 dark:border-zinc-700 rounded-md hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+            Previous
+          </button>
+          <div className="flex items-center gap-1 overflow-x-auto">
+            {pageButtons.map((item, idx) => {
+              if (item === "ellipsis-start" || item === "ellipsis-end") {
+                return (
+                  <span
+                    key={item}
+                    className="px-1 text-xs text-gray-400 dark:text-zinc-500"
+                  >
+                    …
+                  </span>
+                );
+              }
+              return (
+                <button
+                  key={`page-${item}-${idx}`}
+                  type="button"
+                  onClick={() => goToPage(item)}
+                  className={`min-w-7 h-7 px-2 rounded text-[11px] font-medium transition-colors ${
+                    currentPage === item
+                      ? "bg-gray-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
+                      : "text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800"
+                  }`}
+                >
+                  {item}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={nextPage}
+            disabled={currentPage >= numPages}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-700 dark:text-zinc-300 border border-gray-200 dark:border-zinc-700 rounded-md hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Next
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

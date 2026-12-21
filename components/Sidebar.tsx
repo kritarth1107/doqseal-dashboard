@@ -118,7 +118,7 @@ export function Sidebar() {
           )}
           <button
             onClick={() => setIsCollapsed(!isCollapsed)}
-            className="text-gray-400 hover:text-black dark:hover:text-white transition-colors p-1 rounded-md hover:bg-gray-100 dark:hover:!bg-zinc-800"
+            className="text-gray-400 hover:text-black dark:hover:text-white transition-colors p-1 rounded-md hover:bg-gray-100 dark:hover:bg-slate-700/50"
           >
             {isCollapsed ? (
               <Menu className="w-5 h-5" />
@@ -135,7 +135,7 @@ export function Sidebar() {
         <div className={`px-3 mb-4 relative ${isCollapsed ? 'flex justify-center' : ''}`}>
           <button
             onClick={() => setShowOrgSwitcher(!showOrgSwitcher)}
-            className={`flex items-center gap-2 rounded-lg hover:bg-gray-50 dark:hover:!bg-zinc-800 transition-all text-left group ${
+            className={`flex items-center gap-2 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-all text-left group ${
               isCollapsed ? "w-10 h-10 justify-center p-0" : "w-full p-2 px-2.5 border border-gray-100 dark:border-zinc-800 shadow-sm"
             }`}
           >
@@ -203,7 +203,7 @@ export function Sidebar() {
                         setShowOrgSwitcher(false);
                         window.location.reload();
                       }}
-                      className={`flex w-full items-center justify-between gap-2 px-2.5 py-2 hover:bg-gray-100 dark:hover:!bg-zinc-800 rounded-lg transition-colors text-left ${activeOrgId === org.organisationId ? 'bg-blue-50 dark:bg-blue-950/40' : ''}`}
+                      className={`flex w-full items-center justify-between gap-2 px-2.5 py-2 hover:bg-gray-100 dark:hover:bg-slate-700/50 rounded-lg transition-colors text-left ${activeOrgId === org.organisationId ? 'bg-blue-50 dark:bg-blue-950/40' : ''}`}
                     >
                         <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-6 h-6 rounded bg-[#2563eb] text-white flex items-center justify-center font-bold text-[10px] shrink-0 uppercase overflow-hidden">
@@ -237,7 +237,7 @@ export function Sidebar() {
                   <Link 
                     href="/manage/create-organisation"
                     onClick={() => setShowOrgSwitcher(false)}
-                    className="flex w-full items-center gap-2 px-2.5 py-2 hover:bg-gray-100 dark:hover:!bg-zinc-800 rounded-lg transition-colors text-left text-gray-600 dark:text-slate-300"
+                    className="flex w-full items-center gap-2 px-2.5 py-2 hover:bg-gray-100 dark:hover:bg-slate-700/50 rounded-lg transition-colors text-left text-gray-600 dark:text-slate-300"
                   >
                     <Plus className="w-4 h-4" />
                     <span className="text-sm">Create New</span>
@@ -276,13 +276,13 @@ export function Sidebar() {
                 <div className="truncate text-black dark:text-slate-100 font-medium">{userData?.email || 'Loading...'}</div>
               </div>
               <div className="p-1.5">
-                <Link href="/settings" onClick={() => setShowProfileMenu(false)} className="flex w-full items-center justify-between gap-2 px-2.5 py-2 hover:bg-gray-100 dark:hover:!bg-zinc-800 rounded-lg transition-colors text-left">
+                <Link href="/settings" onClick={() => setShowProfileMenu(false)} className="flex w-full items-center justify-between gap-2 px-2.5 py-2 hover:bg-gray-100 dark:hover:bg-slate-700/50 rounded-lg transition-colors text-left">
                   <div className="flex items-center gap-2">
                     <Settings className="w-4 h-4" />
                     Settings
                   </div>
                 </Link>
-                <button className="flex w-full items-center justify-between gap-2 px-2.5 py-2 hover:bg-gray-100 dark:hover:!bg-zinc-800 rounded-lg transition-colors text-left">
+                <button className="flex w-full items-center justify-between gap-2 px-2.5 py-2 hover:bg-gray-100 dark:hover:bg-slate-700/50 rounded-lg transition-colors text-left">
                   <div className="flex items-center gap-2">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path><path d="M2 12h20"></path></svg>
                     Language
@@ -295,13 +295,13 @@ export function Sidebar() {
                 <div className="px-2.5 py-2 text-[11px] font-bold text-gray-400 uppercase tracking-widest">
                   Legal
                 </div>
-                <Link href="/legal/privacy-policy" onClick={() => setShowProfileMenu(false)} className="flex w-full items-center gap-2 px-2.5 py-1.5 hover:bg-gray-100 dark:hover:!bg-zinc-800 rounded-lg transition-colors text-left text-xs">
+                <Link href="/legal/privacy-policy" onClick={() => setShowProfileMenu(false)} className="flex w-full items-center gap-2 px-2.5 py-1.5 hover:bg-gray-100 dark:hover:bg-slate-700/50 rounded-lg transition-colors text-left text-xs">
                   Privacy Policy
                 </Link>
-                <Link href="/legal/terms-of-service" onClick={() => setShowProfileMenu(false)} className="flex w-full items-center gap-2 px-2.5 py-1.5 hover:bg-gray-100 dark:hover:!bg-zinc-800 rounded-lg transition-colors text-left text-xs">
+                <Link href="/legal/terms-of-service" onClick={() => setShowProfileMenu(false)} className="flex w-full items-center gap-2 px-2.5 py-1.5 hover:bg-gray-100 dark:hover:bg-slate-700/50 rounded-lg transition-colors text-left text-xs">
                   Terms of Service
                 </Link>
-                <Link href="/legal/data-processing-agreement" onClick={() => setShowProfileMenu(false)} className="flex w-full items-center gap-2 px-2.5 py-1.5 hover:bg-gray-100 dark:hover:!bg-zinc-800 rounded-lg transition-colors text-left text-xs">
+                <Link href="/legal/data-processing-agreement" onClick={() => setShowProfileMenu(false)} className="flex w-full items-center gap-2 px-2.5 py-1.5 hover:bg-gray-100 dark:hover:bg-slate-700/50 rounded-lg transition-colors text-left text-xs">
                   Data Processing Agreement
                 </Link>
 
@@ -322,7 +322,7 @@ export function Sidebar() {
         {/* Footer / User Profile */}
         <div
           onClick={() => setShowProfileMenu(true)}
-          className={`p-3 mx-2 my-2 rounded-xl hover:bg-gray-200/50 dark:hover:!bg-zinc-800 transition-colors cursor-pointer flex items-center group ${isCollapsed ? 'justify-center p-1.5' : 'justify-between'}`}
+          className={`p-3 mx-2 my-2 rounded-xl hover:bg-gray-200/50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer flex items-center group ${isCollapsed ? 'justify-center p-1.5' : 'justify-between'}`}
         >
           <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-3 overflow-hidden flex-1'}`}>
             <div className="w-8 h-8 rounded-full bg-[#e3d5c8] text-[#5c4a3d] flex items-center justify-center font-semibold text-sm shrink-0">
