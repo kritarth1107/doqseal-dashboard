@@ -6,7 +6,6 @@
   Link2,
   BarChart3,
   History,
-  ShieldCheck,
   Building2,
   Users,
   Key,
@@ -53,7 +52,6 @@ export const navGroups: NavGroup[] = [
     items: [
       { name: "Usage", icon: BarChart3, href: "/analytics/usage" },
       { name: "Audit logs", icon: History, href: "/analytics/audit-logs" },
-      { name: "Compliance", icon: ShieldCheck, href: "/analytics/compliance" },
     ],
   },
   {

@@ -10,6 +10,7 @@ import {
   Check,
   Plus,
   Settings,
+  Copy,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -17,6 +18,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { signOut } from "next-auth/react";
 import { navGroups, visibleNavGroups } from "@/lib/navigation";
 import { purgeChatLocalStorage } from "@/lib/chat-history";
+import { toast } from "sonner";
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -29,7 +31,17 @@ export function Sidebar() {
   const [showOrgSwitcher, setShowOrgSwitcher] = useState(false);
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [copiedOrgId, setCopiedOrgId] = useState(false);
   const { userData, activeOrg, activeOrgId, setActiveOrgId } = useAuth();
+
+  const copyOrgId = async (e: React.MouseEvent, orgNumber?: number) => {
+    e.stopPropagation();
+    if (orgNumber == null) return;
+    await navigator.clipboard.writeText(String(orgNumber));
+    setCopiedOrgId(true);
+    toast.success("Organisation ID copied");
+    setTimeout(() => setCopiedOrgId(false), 1500);
+  };
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Intentional: sync collapsed state with route changes
@@ -144,9 +156,25 @@ export function Sidebar() {
                   <span className="text-xs font-semibold text-black dark:text-slate-100 truncate leading-tight">
                     {activeOrg?.name || userData?.organisationName || 'Loading...'}
                   </span>
-                  <span className="text-[10px] text-gray-500 dark:text-slate-400 uppercase tracking-tighter">
-                    {activeOrg?.role || 'Member'}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] text-gray-500 dark:text-slate-400 font-mono">
+                      {activeOrg?.orgNumber != null ? `ID ${activeOrg.orgNumber}` : activeOrg?.role || 'Member'}
+                    </span>
+                    {activeOrg?.orgNumber != null && (
+                      <button
+                        type="button"
+                        onClick={(e) => copyOrgId(e, activeOrg.orgNumber)}
+                        className="p-0.5 text-gray-400 hover:text-black dark:hover:text-white transition-colors"
+                        title="Copy ID"
+                      >
+                        {copiedOrgId ? (
+                          <Check className="w-2.5 h-2.5 text-green-500" />
+                        ) : (
+                          <Copy className="w-2.5 h-2.5" />
+                        )}
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <ChevronsUpDown className="w-3.5 h-3.5 text-gray-400 group-hover:text-black dark:group-hover:text-white transition-colors" />
               </>
@@ -177,7 +205,7 @@ export function Sidebar() {
                       }}
                       className={`flex w-full items-center justify-between gap-2 px-2.5 py-2 hover:bg-gray-100 dark:hover:!bg-zinc-800 rounded-lg transition-colors text-left ${activeOrgId === org.organisationId ? 'bg-blue-50 dark:bg-blue-950/40' : ''}`}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-6 h-6 rounded bg-[#2563eb] text-white flex items-center justify-center font-bold text-[10px] shrink-0 uppercase overflow-hidden">
                           {resolveMediaUrl(org.logoUrl) ? (
                             <img
@@ -193,8 +221,8 @@ export function Sidebar() {
                           <span className={`text-sm font-medium truncate ${activeOrgId === org.organisationId ? 'text-[#2563eb]' : 'text-gray-600 dark:text-slate-300'}`}>
                             {org.name}
                           </span>
-                          <span className="text-[10px] text-gray-400 uppercase tracking-tighter">
-                            {org.role}
+                          <span className="text-[10px] text-gray-400 font-mono">
+                            {org.orgNumber != null ? `ID ${org.orgNumber}` : org.role}
                           </span>
                         </div>
                       </div>

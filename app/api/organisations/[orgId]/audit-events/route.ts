@@ -36,7 +36,8 @@ export async function GET(
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.message || data.error || "Failed to load audit events");
+      const message = data.message || data.error || "Failed to load audit events";
+      return NextResponse.json({ error: message }, { status: response.status });
     }
 
     return NextResponse.json({

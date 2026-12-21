@@ -2,13 +2,14 @@
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
-import { Settings as SettingsIcon, Monitor, Sun, Moon } from 'lucide-react';
+import { Monitor, Sun, Moon } from 'lucide-react';
 import { StackedCardsSkeleton } from '@/components/ui/Shimmer';
 import { useTheme } from 'next-themes';
 import { useAuth } from '@/components/AuthProvider';
 import { BillingSettings } from '@/components/settings/BillingSettings';
 import { AccountSettings } from '@/components/settings/AccountSettings';
 import { ProfileSettings } from '@/components/settings/ProfileSettings';
+import { PrivacySettings } from '@/components/settings/PrivacySettings';
 
 const SETTINGS_TABS = [
     { id: 'general', label: 'General', path: '/settings' },
@@ -25,8 +26,6 @@ export default function SettingsPage() {
     const tabArray = params.tab as string[] | undefined;
     const activeTabId = tabArray && tabArray.length > 0 ? tabArray[0] : 'general';
 
-    // Toggle state
-    const [responseCompletions, setResponseCompletions] = useState(true);
     const { theme, setTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
 
@@ -72,29 +71,6 @@ export default function SettingsPage() {
                         {activeTabId === 'general' && (
                             <div className="flex flex-col gap-12 animate-in fade-in duration-300">
                                 <ProfileSettings />
-
-                                {/* Notifications Section */}
-                                <section className="flex flex-col gap-5">
-                                    <h2 className="text-base font-semibold text-black dark:text-slate-100 border-b border-gray-200 dark:border-zinc-800 pb-2">Notifications</h2>
-
-                                    <div className="flex items-center justify-between gap-4">
-                                        <div className="flex flex-col gap-1">
-                                            <span className="text-sm font-medium text-black dark:text-slate-100">Response completions</span>
-                                            <span className="text-[13px] text-gray-500 dark:text-slate-400">Get notified when DoqSeal has finished a response. Most useful for long-running tasks like tool calls and Research.</span>
-                                        </div>
-                                        {/* Toggle Switch */}
-                                        <button
-                                            onClick={() => setResponseCompletions(!responseCompletions)}
-                                            className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none transition-colors ${responseCompletions ? "bg-blue-500" : "bg-gray-300 dark:bg-zinc-600"}`}
-                                        >
-                                            <span className="sr-only">Toggle response completions</span>
-                                            <span
-                                                className={`pointer-events-none block h-4 w-4 rounded-full bg-white shadow-sm ring-0 transition-transform ${responseCompletions ? 'translate-x-[8px]' : '-translate-x-[8px]'
-                                                    }`}
-                                            />
-                                        </button>
-                                    </div>
-                                </section>
 
                                 {/* Appearance Section */}
                                 <section className="flex flex-col gap-5">
@@ -198,13 +174,7 @@ export default function SettingsPage() {
                             </Suspense>
                         )}
 
-                        {activeTabId !== 'general' && activeTabId !== 'account' && activeTabId !== 'billing' && (
-                            <div className="flex flex-col gap-6 animate-in fade-in duration-300 h-full justify-center items-center py-20 opacity-50">
-                                <SettingsIcon className="w-12 h-12 text-gray-300 mb-2" />
-                                <h2 className="text-xl font-medium">{SETTINGS_TABS.find(t => t.id === activeTabId)?.label || 'Tab'} Settings</h2>
-                                <p className="text-sm text-gray-500 text-center max-w-sm">This section is a placeholder. Navigation works via the `[[...tab]]` catch-all route.</p>
-                            </div>
-                        )}
+                        {activeTabId === 'privacy' && <PrivacySettings />}
 
                     </div>
                 </div>

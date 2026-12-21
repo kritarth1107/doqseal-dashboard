@@ -283,33 +283,43 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Compliance Card */}
-          <div className="bg-[#1a1a1a] text-white rounded-2xl p-6 relative overflow-hidden flex flex-col justify-between group shadow-xl">
+          {/* Workspace Storage & Privacy Card */}
+          <Link
+            href="/settings/privacy"
+            className="bg-[#1a1a1a] text-white rounded-2xl p-6 relative overflow-hidden flex flex-col justify-between group shadow-xl hover:shadow-2xl transition-shadow"
+          >
             <div className="relative z-10">
               <div className="flex items-center justify-between mb-8">
                 <div className="p-2.5 bg-white/10 rounded-xl backdrop-blur-sm">
                   <ShieldCheck className="w-6 h-6 text-[#2563eb]" />
                 </div>
-                <div className="text-[10px] font-bold uppercase tracking-widest text-[#2563eb]">DPDP Compliance</div>
+                <div className="text-[10px] font-bold uppercase tracking-widest text-[#2563eb]">Privacy & Storage</div>
               </div>
               <div className="space-y-2">
-                <h3 className="text-3xl font-bold tracking-tight">Active Engine</h3>
-                <p className="text-sm text-gray-400 max-w-[200px]">Enterprise-grade extraction running for India Compliance.</p>
+                <h3 className="text-3xl font-bold tracking-tight">
+                  {documentsCount != null ? documentsCount.toLocaleString() : "—"} docs
+                </h3>
+                <p className="text-sm text-gray-400 max-w-[200px]">
+                  {extractionsCount != null
+                    ? `${extractionsCount.toLocaleString()} extractions processed`
+                    : "AI document intelligence active"}
+                </p>
               </div>
             </div>
 
             <div className="mt-8 space-y-4 relative z-10">
-              <div className="w-full bg-white/5 rounded-full h-2 overflow-hidden">
-                <div className="bg-[#2563eb] h-full w-[98%]" />
-              </div>
               <div className="flex items-center justify-between text-xs font-medium">
-                <span className="text-gray-400">System Health</span>
-                <span className="text-[#2563eb]">Optimized</span>
+                <span className="text-gray-400">
+                  {pendingJobs && pendingJobs > 0 ? `${pendingJobs} jobs pending` : "All jobs complete"}
+                </span>
+                <span className="text-[#2563eb] group-hover:underline">
+                  Manage retention →
+                </span>
               </div>
             </div>
 
             <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-[#2563eb]/10 rounded-full blur-3xl group-hover:bg-[#2563eb]/20 transition-all duration-500"></div>
-          </div>
+          </Link>
         </div>
 
         {/* Recent Documents Table */}

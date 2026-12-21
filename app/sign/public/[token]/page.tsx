@@ -190,7 +190,7 @@ export default function PublicSignPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f8fafc]">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#0b1220]">
         <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
       </div>
     );
@@ -198,10 +198,10 @@ export default function PublicSignPage() {
 
   if (!envelope) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f8fafc] p-6">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#0b1220] p-6">
         <div className="max-w-md text-center">
-          <h1 className="text-xl font-semibold text-gray-900">Signing link unavailable</h1>
-          <p className="text-sm text-gray-500 mt-2">
+          <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Signing link unavailable</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
             This link may be invalid, expired, or already used.
           </p>
         </div>
@@ -211,11 +211,11 @@ export default function PublicSignPage() {
 
   if (completed) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f8fafc] p-6">
-        <div className="max-w-md w-full bg-white border border-gray-200 rounded-2xl p-8 text-center shadow-sm">
-          <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto mb-4" />
-          <h1 className="text-xl font-semibold text-gray-900">You&apos;re all set</h1>
-          <p className="text-sm text-gray-500 mt-2">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#0b1220] p-6">
+        <div className="max-w-md w-full bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-2xl p-8 text-center shadow-sm">
+          <CheckCircle2 className="w-12 h-12 text-emerald-500 dark:text-emerald-400 mx-auto mb-4" />
+          <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">You&apos;re all set</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
             Your signature on &ldquo;{envelope.title}&rdquo; has been recorded.
           </p>
         </div>

@@ -1,3 +1,4 @@
+/* eslint-disable react/no-unescaped-entities */
 "use client";
 import React from 'react';
 import { ChevronLeft, Printer } from 'lucide-react';
@@ -12,22 +13,22 @@ export default function TermsOfServicePage() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-zinc-50 p-4 sm:p-12 pt-24 custom-scrollbar print:bg-white print:p-0">
-      <div className="max-w-4xl mx-auto bg-white border border-zinc-200 shadow-sm rounded-xl overflow-hidden print:border-none print:shadow-none print:rounded-none">
+    <div className="flex-1 overflow-y-auto bg-slate-100 dark:bg-[#0b1220] p-4 sm:p-12 pt-24 custom-scrollbar print:bg-white print:p-0">
+      <div className="max-w-4xl mx-auto bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm rounded-xl overflow-hidden print:border-none print:shadow-none print:rounded-none">
         
         {/* Document Header */}
-        <div className="p-8 sm:p-12 border-b border-zinc-100 bg-zinc-50/50">
+        <div className="p-8 sm:p-12 border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50">
           <div className="flex justify-between items-start mb-8 print:hidden">
             <Link 
               href="/dashboard" 
-              className="flex items-center gap-1.5 text-xs font-semibold text-zinc-500 hover:text-black transition-colors"
+              className="flex items-center gap-1.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400 hover:text-black dark:hover:text-white transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
               RETURN TO DASHBOARD
             </Link>
             <button 
               onClick={handlePrint}
-              className="flex items-center gap-2 text-xs font-semibold text-zinc-500 hover:text-black transition-colors border border-zinc-200 px-3 py-1.5 rounded-lg"
+              className="flex items-center gap-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400 hover:text-black dark:hover:text-white transition-colors border border-zinc-200 dark:border-zinc-700 px-3 py-1.5 rounded-lg"
             >
               <Printer className="w-3.5 h-3.5" />
               PRINT DOCUMENT
@@ -35,34 +36,34 @@ export default function TermsOfServicePage() {
           </div>
 
           <div className="space-y-2 text-center sm:text-left">
-            <h1 className="text-3xl font-bold text-black tracking-tight uppercase">
+            <h1 className="text-3xl font-bold text-black dark:text-white tracking-tight uppercase">
               Terms of Service
             </h1>
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-sm text-zinc-500 font-mono uppercase tracking-wider">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-sm text-zinc-500 dark:text-zinc-400 font-mono uppercase tracking-wider">
               <span>Quadkubes Technology Studio Private Limited</span>
               <span className="hidden sm:inline">•</span>
               <span>DoqSeal Platform</span>
             </div>
-            <div className="pt-4 flex flex-wrap gap-x-6 gap-y-2 text-[12px] font-bold text-zinc-400">
-              <div className="flex gap-2">EFFECTIVE DATE: <span className="text-zinc-900">{lastUpdated}</span></div>
-              <div className="flex gap-2">VERSION: <span className="text-zinc-900">{version}</span></div>
-              <div className="flex gap-2">STATUS: <span className="text-emerald-600">OFFICIAL</span></div>
+            <div className="pt-4 flex flex-wrap gap-x-6 gap-y-2 text-[12px] font-bold text-zinc-400 dark:text-zinc-500">
+              <div className="flex gap-2">EFFECTIVE DATE: <span className="text-zinc-900 dark:text-zinc-100">{lastUpdated}</span></div>
+              <div className="flex gap-2">VERSION: <span className="text-zinc-900 dark:text-zinc-100">{version}</span></div>
+              <div className="flex gap-2">STATUS: <span className="text-emerald-600 dark:text-emerald-400">OFFICIAL</span></div>
             </div>
           </div>
         </div>
 
         {/* Document Content */}
-        <div className="p-8 sm:p-12 space-y-12 text-zinc-800 leading-[1.6] text-[15px] font-serif_disable">
+        <div className="p-8 sm:p-12 space-y-12 text-zinc-800 dark:text-zinc-200 leading-[1.6] text-[15px] font-serif_disable">
           
-          <div className="bg-zinc-50 border-l-4 border-zinc-900 p-6 space-y-3 italic">
-            <p className="font-bold not-italic text-black text-sm uppercase tracking-widest">Notice to User:</p>
+          <div className="bg-zinc-50 dark:bg-zinc-800/50 border-l-4 border-zinc-900 dark:border-zinc-100 p-6 space-y-3 italic">
+            <p className="font-bold not-italic text-black dark:text-white text-sm uppercase tracking-widest">Notice to User:</p>
             <p>
               Please read these Terms of Service carefully. They constitute a legally binding agreement between you and Quadkubes Technology Studio Private Limited. By accessing or using the DoqSeal Platform, you agree to be bound by these Terms. If you do not agree, do not use the Platform.
             </p>
           </div>
 
           <section className="space-y-4">
-            <h2 className="text-lg font-bold text-black border-b border-zinc-100 pb-2 uppercase tracking-wide">
+            <h2 className="text-lg font-bold text-black dark:text-white border-b border-zinc-100 dark:border-zinc-700 pb-2 uppercase tracking-wide">
               1. Parties and Agreement
             </h2>
             <div className="space-y-4 text-justify">
@@ -79,7 +80,7 @@ export default function TermsOfServicePage() {
           </section>
 
           <section className="space-y-4">
-            <h2 className="text-lg font-bold text-black border-b border-zinc-100 pb-2 uppercase tracking-wide">
+            <h2 className="text-lg font-bold text-black dark:text-white border-b border-zinc-100 dark:border-zinc-700 pb-2 uppercase tracking-wide">
               2. Eligibility
             </h2>
             <div className="space-y-4">
@@ -94,7 +95,7 @@ export default function TermsOfServicePage() {
           </section>
 
           <section className="space-y-4">
-            <h2 className="text-lg font-bold text-black border-b border-zinc-100 pb-2 uppercase tracking-wide">
+            <h2 className="text-lg font-bold text-black dark:text-white border-b border-zinc-100 dark:border-zinc-700 pb-2 uppercase tracking-wide">
               3. Account Registration and Security
             </h2>
             <div className="space-y-4">
@@ -108,7 +109,7 @@ export default function TermsOfServicePage() {
           </section>
 
           <section className="space-y-4">
-            <h2 className="text-lg font-bold text-black border-b border-zinc-100 pb-2 uppercase tracking-wide">
+            <h2 className="text-lg font-bold text-black dark:text-white border-b border-zinc-100 dark:border-zinc-700 pb-2 uppercase tracking-wide">
               4. Platform Services and Disclaimers
             </h2>
             <div className="space-y-4">
@@ -125,7 +126,7 @@ export default function TermsOfServicePage() {
           </section>
 
           <section className="space-y-4">
-            <h2 className="text-lg font-bold text-black border-b border-zinc-100 pb-2 uppercase tracking-wide">
+            <h2 className="text-lg font-bold text-black dark:text-white border-b border-zinc-100 dark:border-zinc-700 pb-2 uppercase tracking-wide">
               5. User Obligations
             </h2>
             <div className="space-y-4 text-justify">
@@ -139,7 +140,7 @@ export default function TermsOfServicePage() {
           </section>
 
           <section className="space-y-4">
-            <h2 className="text-lg font-bold text-black border-b border-zinc-100 pb-2 uppercase tracking-wide">
+            <h2 className="text-lg font-bold text-black dark:text-white border-b border-zinc-100 dark:border-zinc-700 pb-2 uppercase tracking-wide">
               6. Fees and Payments
             </h2>
             <div className="space-y-4">
@@ -149,28 +150,28 @@ export default function TermsOfServicePage() {
           </section>
 
           <section className="space-y-4">
-            <h2 className="text-lg font-bold text-black border-b border-zinc-100 pb-2 uppercase tracking-wide">
+            <h2 className="text-lg font-bold text-black dark:text-white border-b border-zinc-100 dark:border-zinc-700 pb-2 uppercase tracking-wide">
               10. Limitation of Liability
             </h2>
-            <div className="bg-zinc-900 text-zinc-400 p-6 rounded-lg font-mono text-[11px] leading-relaxed uppercase tracking-tight">
+            <div className="bg-zinc-900 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-300 p-6 rounded-lg font-mono text-[11px] leading-relaxed uppercase tracking-tight">
               <p className="text-white font-bold mb-2 tracking-wide text-xs">DISCLAIMER OF WARRANTIES:</p>
               "THE PLATFORM IS PROVIDED 'AS IS' WITHOUT WARRANTY OF ANY KIND. DOQSEAL'S TOTAL LIABILITY SHALL NOT EXCEED THE GREATER OF FEES PAID IN THE PRECEDING 3 MONTHS OR INR 10,000. IN NO EVENT SHALL WE BE LIABLE FOR CONSEQUENTIAL LOSS."
             </div>
           </section>
 
           <section className="space-y-6">
-            <h2 className="text-lg font-bold text-black border-b border-zinc-100 pb-2 uppercase tracking-wide">
+            <h2 className="text-lg font-bold text-black dark:text-white border-b border-zinc-100 dark:border-zinc-700 pb-2 uppercase tracking-wide">
               12. Dispute Resolution
             </h2>
-            <div className="p-6 bg-zinc-50 border border-zinc-200 rounded-lg space-y-4">
-              <p className="text-sm font-bold uppercase tracking-tight">Legal Matters:</p>
+            <div className="p-6 bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700 rounded-lg space-y-4">
+              <p className="text-sm font-bold uppercase tracking-tight text-black dark:text-white">Legal Matters:</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
                 <div>
-                  <p className="font-bold text-zinc-900">Arbitration</p>
-                  <p className="text-zinc-500">Seat: Raipur, Chhattisgarh</p>
-                  <p className="mt-2 text-zinc-500">legal@doqseal.io</p>
+                  <p className="font-bold text-zinc-900 dark:text-zinc-100">Arbitration</p>
+                  <p className="text-zinc-500 dark:text-zinc-400">Seat: Raipur, Chhattisgarh</p>
+                  <p className="mt-2 text-zinc-500 dark:text-zinc-400">legal@doqseal.io</p>
                 </div>
-                <div className="text-zinc-500 italic">
+                <div className="text-zinc-500 dark:text-zinc-400 italic">
                   Governed by the laws of India. Subject to the arbitration clause, the courts at Raipur shall have exclusive jurisdiction.
                 </div>
               </div>
@@ -180,15 +181,15 @@ export default function TermsOfServicePage() {
         </div>
 
         {/* Footer */}
-        <div className="p-8 sm:p-12 border-t border-zinc-100 text-center text-[10px] text-zinc-400 font-mono uppercase tracking-[0.2em]">
+        <div className="p-8 sm:p-12 border-t border-zinc-100 dark:border-zinc-800 text-center text-[10px] text-zinc-400 dark:text-zinc-500 font-mono uppercase tracking-[0.2em]">
           End of Terms of Service • Quadkubes Technology Studio Private Limited
         </div>
 
       </div>
 
-      <div className="max-w-4xl mx-auto mt-8 flex justify-center gap-6 text-[10px] font-bold text-zinc-400 uppercase tracking-widest print:hidden">
-        <Link href="/legal/privacy-policy" className="hover:text-black transition-colors">Privacy Policy</Link>
-        <Link href="/legal/data-processing-agreement" className="hover:text-black transition-colors">Data Processing Agreement</Link>
+      <div className="max-w-4xl mx-auto mt-8 flex justify-center gap-6 text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-widest print:hidden">
+        <Link href="/legal/privacy-policy" className="hover:text-black dark:hover:text-white transition-colors">Privacy Policy</Link>
+        <Link href="/legal/data-processing-agreement" className="hover:text-black dark:hover:text-white transition-colors">Data Processing Agreement</Link>
       </div>
     </div>
   );

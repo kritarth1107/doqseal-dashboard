@@ -118,7 +118,7 @@ export function AccountSettings() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Logout failed");
       toast.success("Logged out everywhere");
-      router.push("/login");
+      router.push("/auth");
     } catch (err) {
       purgeChatLocalStorage();
       toast.error(err instanceof Error ? err.message : "Logout failed");
@@ -139,7 +139,7 @@ export function AccountSettings() {
       if (!res.ok) throw new Error(data.error || "Failed to terminate session");
       toast.success("Session terminated");
       if (isCurrent) {
-        router.push("/login");
+        router.push("/auth");
         return;
       }
       void loadSessions();
@@ -170,7 +170,7 @@ export function AccountSettings() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Delete failed");
       toast.success("Account deleted");
-      router.push("/login");
+      router.push("/auth");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Delete failed");
     } finally {
@@ -179,8 +179,9 @@ export function AccountSettings() {
   };
 
   const copyOrgId = async () => {
-    if (!activeOrgId) return;
-    await navigator.clipboard.writeText(activeOrgId);
+    const idToCopy = activeOrg?.orgNumber != null ? String(activeOrg.orgNumber) : activeOrgId;
+    if (!idToCopy) return;
+    await navigator.clipboard.writeText(idToCopy);
     setCopiedOrg(true);
     toast.success("Organisation ID copied");
     setTimeout(() => setCopiedOrg(false), 1500);
@@ -238,9 +239,9 @@ export function AccountSettings() {
             </span>
             <div className="flex items-center gap-2 bg-[#f5f5f5] dark:bg-zinc-900 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-zinc-700">
               <span className="text-xs font-mono text-gray-500 dark:text-slate-400 max-w-[180px] truncate">
-                {activeOrgId || "—"}
+                {activeOrg?.orgNumber != null ? activeOrg.orgNumber : activeOrgId || "—"}
               </span>
-              {activeOrgId && (
+              {(activeOrg?.orgNumber != null || activeOrgId) && (
                 <button
                   type="button"
                   onClick={() => void copyOrgId()}
