@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
         status: "indexed",
         href: c.projectId
           ? `/projects/${c.projectId}/documents/${c.documentId}`
-          : `/view/${c.documentId}`,
+          : `/drive/view/${c.documentId}`,
       }));
 
     const thinking = (payload.data.thinking ?? [])

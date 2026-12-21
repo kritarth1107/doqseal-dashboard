@@ -200,7 +200,7 @@ const NewSearchPage = () => {
             status: "ready",
             href: citation.projectId
               ? `/projects/${citation.projectId}/documents/${citation.documentId}`
-              : `/view/${citation.documentId}`,
+              : `/drive/view/${citation.documentId}`,
           }))
         : undefined,
       mode: state.decline ? "declined" : state.error ? "error" : state.mode,
@@ -367,7 +367,7 @@ const NewSearchPage = () => {
                         setPreviewDoc({
                           id: citation.documentId,
                           title: citation.title || "Document",
-                          href: `/view/${citation.documentId}`,
+                          href: `/drive/view/${citation.documentId}`,
                         })
                       }
                       onOpenDocument={(doc) =>

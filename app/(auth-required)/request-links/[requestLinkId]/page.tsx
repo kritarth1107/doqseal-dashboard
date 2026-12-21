@@ -133,7 +133,7 @@ export default function RequestLinkDetailPage() {
   });
 
   return (
-    <div className="flex-1 overflow-y-auto bg-slate-50 dark:bg-[#0b1220] p-4 sm:p-8 pt-16 sm:pt-20">
+    <div className="flex-1 overflow-y-auto bg-[#f8fafc] dark:bg-[#0b1220] p-4 sm:p-8 pt-16 sm:pt-20">
       <div className="max-w-6xl mx-auto">
         <Link
           href="/request-links"
@@ -273,7 +273,7 @@ export default function RequestLinkDetailPage() {
                         {s.files.map((f) => (
                           <li key={f.documentId}>
                             <Link
-                              href={`/view/${f.documentId}`}
+                              href={`/drive/view/${f.documentId}`}
                               className="inline-flex items-center gap-1.5 text-xs text-[#2563eb] hover:underline"
                             >
                               <FileText className="w-3.5 h-3.5" />

@@ -16,6 +16,8 @@ interface UserOrganisation {
 
 interface UserData {
   userId: string;
+  /** 12-digit user number assigned by the backend */
+  userNumber?: string;
   name: string;
   email: string;
   avatar: string;

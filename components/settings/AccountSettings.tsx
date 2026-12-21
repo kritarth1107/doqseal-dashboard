@@ -47,6 +47,7 @@ export function AccountSettings() {
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState<string | null>(null);
   const [copiedOrg, setCopiedOrg] = useState(false);
+  const [copiedUser, setCopiedUser] = useState(false);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodSummary[]>([]);
   const [billingLoading, setBillingLoading] = useState(false);
 
@@ -187,6 +188,15 @@ export function AccountSettings() {
     setTimeout(() => setCopiedOrg(false), 1500);
   };
 
+  const copyUserId = async () => {
+    const idToCopy = userData?.userNumber || userData?.userId;
+    if (!idToCopy) return;
+    await navigator.clipboard.writeText(idToCopy);
+    setCopiedUser(true);
+    toast.success("User ID copied");
+    setTimeout(() => setCopiedUser(false), 1500);
+  };
+
   return (
     <div className="flex flex-col gap-12 animate-in fade-in duration-300">
       <section className="flex flex-col gap-6">
@@ -280,14 +290,28 @@ export function AccountSettings() {
             </div>
           )}
 
-          {userData?.userId && (
-            <div className="flex items-center justify-between pb-6 border-b border-gray-100 dark:border-zinc-800">
+          {(userData?.userNumber || userData?.userId) && (
+            <div className="flex items-center justify-between pb-6 border-b border-gray-100 dark:border-zinc-800 gap-4">
               <span className="text-sm font-medium text-black dark:text-slate-100">
                 User ID
               </span>
-              <span className="text-xs font-mono text-gray-500 dark:text-slate-400">
-                {userData.userId}
-              </span>
+              <div className="flex items-center gap-2 bg-[#f5f5f5] dark:bg-zinc-900 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-zinc-700">
+                <span className="text-xs font-mono text-gray-500 dark:text-slate-400 max-w-[180px] truncate">
+                  {userData?.userNumber || userData?.userId}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void copyUserId()}
+                  className="p-1 text-gray-400 hover:text-black dark:hover:text-white"
+                  title="Copy ID"
+                >
+                  {copiedUser ? (
+                    <Check className="w-3.5 h-3.5 text-green-500" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              </div>
             </div>
           )}
         </div>
