@@ -1,10 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { backendFetch, parseBackendJson } from "@/lib/backend-client";
+import { backendFetch } from "@/lib/backend-client";
+import { unwrapFileMetadataResponse } from "@/lib/file-metadata-response";
 
 async function requireSession() {
   const cookieStore = await cookies();
   return cookieStore.get("session_token")?.value ?? null;
+}
+
+function errorMessage(payload: unknown, fallback: string) {
+  if (!payload || typeof payload !== "object") return fallback;
+  const record = payload as Record<string, unknown>;
+  if (typeof record.message === "string" && record.message) return record.message;
+  if (typeof record.error === "string" && record.error) return record.error;
+  return fallback;
 }
 
 export async function GET(
@@ -18,22 +27,38 @@ export async function GET(
 
   const { documentId } = await params;
 
+  // Match GET /api/documents/[documentId]: session cookie, bearer token,
+  // fingerprint, and x-organisation-id (header or active_organisation_id cookie)
+  // are attached by backendFetch. The backend query schema only allows
+  // refresh=true|false — anything else is a Schema Validation Failure.
+  const refresh = request.nextUrl.searchParams.get("refresh");
+  const query =
+    refresh === "true" || refresh === "false" ? `?refresh=${refresh}` : "";
+
   try {
     const response = await backendFetch(
       request,
-      `documents/${documentId}/metadata`
+      `documents/${documentId}/metadata${query}`
     );
-    const payload = await parseBackendJson<{
-      fileMetadata?: Record<string, unknown>;
-      extractedAt?: string;
-      cached?: boolean;
-    }>(response);
-    const data = payload.data || {};
+
+    let payload: unknown = null;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+
+    if (!response.ok) {
+      const message = errorMessage(payload, "Failed to load metadata");
+      return NextResponse.json({ error: message }, { status: response.status });
+    }
+
+    const unwrapped = unwrapFileMetadataResponse(payload);
     return NextResponse.json({
       success: true,
-      fileMetadata: data.fileMetadata ?? data ?? null,
-      extractedAt: data.extractedAt ?? null,
-      cached: data.cached ?? false,
+      fileMetadata: unwrapped.fileMetadata,
+      extractedAt: unwrapped.extractedAt,
+      cached: unwrapped.cached,
     });
   } catch (error: unknown) {
     const message =

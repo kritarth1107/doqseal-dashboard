@@ -82,19 +82,32 @@ describe("document detail features", () => {
     );
 
     expect(screen.getByRole("button", { name: /Download JSON/i })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /^JSON/ }));
-
-    for (const label of ["XML", "CSV", "YAML", "TSV", "SQL"]) {
-      expect(screen.getByRole("button", { name: new RegExp(label) })).toBeTruthy();
+    for (const label of ["JSON", "XML", "CSV", "YAML", "TSV", "SQL"]) {
+      expect(screen.getByRole("button", { name: label })).toBeTruthy();
     }
 
-    fireEvent.click(screen.getByRole("button", { name: /Tally, SAP/i }));
+    fireEvent.click(screen.getByRole("button", { name: "XML" }));
+    expect(document.body.textContent).toContain("Tally, SAP");
     expect(document.body.textContent).toContain("<?xml");
     expect(document.body.textContent).toContain("Acme Labs");
     expect(screen.getByRole("button", { name: /Download XML/i })).toBeTruthy();
   });
 
-  it("renders fullscreen, a bottom page bar, and turns pages from wheel events inside the frame", async () => {
+  it("stacks every page and scrolls inside the frame instead of hijacking the wheel", async () => {
+    const observed: IntersectionObserverCallback[] = [];
+    class MockObserver {
+      constructor(callback: IntersectionObserverCallback) {
+        observed.push(callback);
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() {
+        return [];
+      }
+    }
+    vi.stubGlobal("IntersectionObserver", MockObserver);
+
     const { container } = render(<PdfPageViewer fileUrl="/api/documents/doc-1/file" />);
 
     expect(await screen.findByRole("button", { name: "Fullscreen" })).toBeTruthy();
@@ -104,15 +117,41 @@ describe("document detail features", () => {
     expect(screen.getByRole("button", { name: "Next" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /print/i })).toBeNull();
 
-    const viewport = container.querySelector(".overscroll-contain") as HTMLDivElement;
-    viewport.style.height = "400px";
-    viewport.dispatchEvent(
-      new WheelEvent("wheel", { deltaY: 200, bubbles: true, cancelable: true })
-    );
+    const pages = container.querySelectorAll("[data-pdf-page]");
+    expect(pages.length).toBe(3);
 
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: "2" }).className).toContain("bg-gray-900");
+    const viewport = container.querySelector("[data-pdf-viewport]") as HTMLDivElement;
+    const wheel = new WheelEvent("wheel", {
+      deltaY: 200,
+      bubbles: true,
+      cancelable: true,
     });
+    viewport.dispatchEvent(wheel);
+    expect(wheel.defaultPrevented).toBe(false);
+    expect(screen.getByRole("button", { name: "1" }).className).toContain("bg-gray-900");
+
+    const pageThree = container.querySelector('[data-pdf-page="3"]') as HTMLElement;
+    observed.at(-1)?.(
+      [
+        {
+          target: pageThree,
+          isIntersecting: true,
+          intersectionRatio: 0.9,
+        } as unknown as IntersectionObserverEntry,
+      ],
+      {} as IntersectionObserver
+    );
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "3" }).className).toContain("bg-gray-900");
+    });
+
+    const scrollTo = vi.fn();
+    viewport.scrollTo = scrollTo;
+    fireEvent.click(screen.getByRole("button", { name: "1" }));
+    expect(scrollTo).toHaveBeenCalledWith(
+      expect.objectContaining({ behavior: "smooth" })
+    );
+    expect(screen.getByRole("button", { name: "1" }).className).toContain("bg-gray-900");
   });
 
   it("shows extracted file metadata from the proxy", async () => {

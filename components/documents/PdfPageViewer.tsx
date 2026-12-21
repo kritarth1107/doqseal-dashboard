@@ -28,8 +28,6 @@ const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 2.5;
 const ZOOM_STEP = 0.25;
 const FIT_WIDTH_ZOOM = "fit";
-const PAGE_TURN_THRESHOLD = 80;
-const PAGE_TURN_COOLDOWN = 280;
 
 type ZoomLevel = number | typeof FIT_WIDTH_ZOOM;
 
@@ -41,6 +39,11 @@ async function loadPdfjs(): Promise<PdfJsModule> {
   pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
   pdfjsModule = pdfjs;
   return pdfjs;
+}
+
+function clampPage(page: number, numPages: number) {
+  if (numPages < 1) return 1;
+  return Math.min(Math.max(1, page), numPages);
 }
 
 export function PdfPageViewer({
@@ -60,26 +63,40 @@ export function PdfPageViewer({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isOverlayFullscreen, setIsOverlayFullscreen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [containerWidth, setContainerWidth] = useState(0);
 
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const canvasRefs = useRef<Map<number, HTMLCanvasElement>>(new Map());
+  const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const containerRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
-  const pageRef = useRef<PDFPageProxy | null>(null);
-  const renderTaskRef = useRef<ReturnType<PDFPageProxy["render"]> | null>(null);
-  const activeUrlRef = useRef<string>("");
+  const baseWidthRef = useRef(612);
   const dragStartRef = useRef({ x: 0, y: 0, scrollLeft: 0, scrollTop: 0 });
-  const wheelDeltaRef = useRef(0);
-  const lastPageTurnRef = useRef(0);
+  const activeUrlRef = useRef("");
+  const initialPageRef = useRef(initialPage);
+  const onDocumentLoadedRef = useRef(onDocumentLoaded);
+  const onPageChangeRef = useRef(onPageChange);
+  const currentPageRef = useRef(currentPage);
+  const scrollLockRef = useRef<number | null>(null);
+  const scrollLockTimerRef = useRef<number | null>(null);
+  const didInitialScrollRef = useRef(false);
+
+  initialPageRef.current = initialPage;
+  onDocumentLoadedRef.current = onDocumentLoaded;
+  onPageChangeRef.current = onPageChange;
+  currentPageRef.current = currentPage;
 
   useEffect(() => {
     if (!fileUrl) return;
 
     let cancelled = false;
     activeUrlRef.current = fileUrl;
+    didInitialScrollRef.current = false;
+    scrollLockRef.current = null;
     setLoading(true);
     setError(null);
     setPdfDoc(null);
     setNumPages(0);
+    setZoom(FIT_WIDTH_ZOOM);
 
     (async () => {
       try {
@@ -93,12 +110,14 @@ export function PdfPageViewer({
 
         if (cancelled || activeUrlRef.current !== fileUrl) return;
 
+        const first = await pdf.getPage(1);
+        baseWidthRef.current = first.getViewport({ scale: 1 }).width || 612;
+
+        const targetPage = clampPage(initialPageRef.current, pdf.numPages);
         setPdfDoc(pdf);
         setNumPages(pdf.numPages);
-        onDocumentLoaded?.(pdf.numPages);
-
-        const targetPage = Math.min(Math.max(1, initialPage), pdf.numPages);
         setCurrentPage(targetPage);
+        onDocumentLoadedRef.current?.(pdf.numPages);
       } catch (err) {
         if (!cancelled && activeUrlRef.current === fileUrl) {
           const message =
@@ -115,108 +134,251 @@ export function PdfPageViewer({
     return () => {
       cancelled = true;
     };
-  }, [fileUrl, initialPage, onDocumentLoaded]);
-
-  const calculateEffectiveZoom = useCallback((): number => {
-    if (typeof zoom === "number") return zoom;
-    const container = containerRef.current;
-    if (!container || !pageRef.current) return 1;
-    const viewport = pageRef.current.getViewport({ scale: 1 });
-    const containerWidth = container.clientWidth - 32;
-    return Math.min(containerWidth / viewport.width, MAX_ZOOM);
-  }, [zoom]);
-
-  const renderPage = useCallback(async () => {
-    if (!pdfDoc || !canvasRef.current) return;
-
-    setRenderingPage(true);
-
-    try {
-      if (renderTaskRef.current) {
-        renderTaskRef.current.cancel();
-        renderTaskRef.current = null;
-      }
-
-      const page = await pdfDoc.getPage(currentPage);
-      pageRef.current = page;
-
-      const effectiveZoom = calculateEffectiveZoom();
-      const dpr = window.devicePixelRatio || 1;
-      const viewport = page.getViewport({ scale: effectiveZoom * dpr });
-      const displayViewport = page.getViewport({ scale: effectiveZoom });
-
-      const canvas = canvasRef.current;
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
-      canvas.style.width = `${displayViewport.width}px`;
-      canvas.style.height = `${displayViewport.height}px`;
-
-      const ctx = canvas.getContext("2d", { alpha: false });
-      if (!ctx) return;
-
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      const renderTask = page.render({ canvasContext: ctx, viewport, canvas });
-      renderTaskRef.current = renderTask;
-
-      await renderTask.promise;
-    } catch (err) {
-      if (
-        err instanceof Error &&
-        err.message.includes("Rendering cancelled")
-      ) {
-        return;
-      }
-      console.error("PDF render error:", err);
-    } finally {
-      setRenderingPage(false);
-    }
-  }, [pdfDoc, currentPage, calculateEffectiveZoom]);
+  }, [fileUrl]);
 
   useEffect(() => {
-    if (pdfDoc && numPages > 0) {
-      void renderPage();
-    }
-  }, [pdfDoc, currentPage, zoom, numPages, renderPage]);
-
-  useEffect(() => {
-    if (zoom !== FIT_WIDTH_ZOOM) return;
     const container = containerRef.current;
     if (!container) return;
 
-    const resizeObserver = new ResizeObserver(() => {
-      void renderPage();
-    });
+    const measure = () => setContainerWidth(container.clientWidth);
+    measure();
+
+    if (typeof ResizeObserver === "undefined") return;
+    const resizeObserver = new ResizeObserver(measure);
     resizeObserver.observe(container);
     return () => resizeObserver.disconnect();
-  }, [zoom, renderPage]);
+  }, [pdfDoc, isFullscreen, isOverlayFullscreen]);
+
+  const fitScale = useCallback(() => {
+    const width = (containerWidth || containerRef.current?.clientWidth || 0) - 32;
+    if (width < 40 || baseWidthRef.current <= 0) return 1;
+    return Math.min(Math.max(width / baseWidthRef.current, MIN_ZOOM), MAX_ZOOM);
+  }, [containerWidth]);
+
+  const effectiveScale = zoom === FIT_WIDTH_ZOOM ? fitScale() : zoom;
+
+  useEffect(() => {
+    if (!pdfDoc || numPages < 1) return;
+
+    let cancelled = false;
+    const tasks: Array<{ cancel: () => void }> = [];
+
+    const renderAll = async () => {
+      setRenderingPage(true);
+      const scale = effectiveScale;
+      const dpr = window.devicePixelRatio || 1;
+      let widest = baseWidthRef.current;
+
+      try {
+        for (let pageNumber = 1; pageNumber <= numPages; pageNumber += 1) {
+          if (cancelled) return;
+          const page: PDFPageProxy = await pdfDoc.getPage(pageNumber);
+          if (cancelled) return;
+
+          const natural = page.getViewport({ scale: 1 });
+          widest = Math.max(widest, natural.width);
+
+          const canvas = canvasRefs.current.get(pageNumber);
+          if (!canvas) continue;
+
+          const viewport = page.getViewport({ scale: scale * dpr });
+          const display = page.getViewport({ scale });
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          canvas.style.width = `${display.width}px`;
+          canvas.style.height = `${display.height}px`;
+
+          let ctx: CanvasRenderingContext2D | null = null;
+          try {
+            ctx = canvas.getContext("2d", { alpha: false });
+          } catch {
+            ctx = canvas.getContext("2d");
+          }
+          if (ctx && typeof ctx.fillRect === "function") {
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            const renderTask = page.render({
+              canvasContext: ctx,
+              viewport,
+              canvas,
+            });
+            tasks.push(renderTask);
+            try {
+              await renderTask.promise;
+            } catch (err) {
+              const message = err instanceof Error ? err.message : "";
+              if (!message.toLowerCase().includes("cancel")) {
+                console.error("PDF render error:", err);
+              }
+            }
+          }
+        }
+        baseWidthRef.current = widest;
+      } finally {
+        if (!cancelled) setRenderingPage(false);
+      }
+    };
+
+    void renderAll();
+
+    return () => {
+      cancelled = true;
+      for (const task of tasks) {
+        try {
+          task.cancel();
+        } catch {
+          // render already finished
+        }
+      }
+    };
+  }, [pdfDoc, numPages, effectiveScale]);
+
+  const publishPage = useCallback((page: number) => {
+    if (currentPageRef.current === page) return;
+    currentPageRef.current = page;
+    setCurrentPage(page);
+    onPageChangeRef.current?.(page);
+  }, []);
+
+  const scrollPageIntoView = useCallback(
+    (page: number, behavior: ScrollBehavior) => {
+      const viewport = viewportRef.current;
+      const target = pageRefs.current.get(page);
+      if (!viewport || !target) return;
+      const top = Math.max(
+        0,
+        viewport.scrollTop +
+          (target.getBoundingClientRect().top - viewport.getBoundingClientRect().top)
+      );
+      if (typeof viewport.scrollTo === "function") {
+        viewport.scrollTo({ top, behavior });
+      } else {
+        viewport.scrollTop = top;
+      }
+    },
+    []
+  );
+
+  const armScrollLock = useCallback((page: number) => {
+    scrollLockRef.current = page;
+    if (scrollLockTimerRef.current != null) {
+      window.clearTimeout(scrollLockTimerRef.current);
+    }
+    scrollLockTimerRef.current = window.setTimeout(() => {
+      scrollLockRef.current = null;
+      scrollLockTimerRef.current = null;
+    }, 900);
+  }, []);
 
   const goToPage = useCallback(
     (page: number) => {
-      const target = Math.min(Math.max(1, page), numPages);
+      const target = clampPage(page, numPages);
+      armScrollLock(target);
+      currentPageRef.current = target;
       setCurrentPage(target);
-      onPageChange?.(target);
+      onPageChangeRef.current?.(target);
+      scrollPageIntoView(target, "smooth");
     },
-    [numPages, onPageChange]
+    [armScrollLock, numPages, scrollPageIntoView]
   );
 
-  const prevPage = useCallback(() => goToPage(currentPage - 1), [currentPage, goToPage]);
-  const nextPage = useCallback(() => goToPage(currentPage + 1), [currentPage, goToPage]);
+  useEffect(() => {
+    if (!pdfDoc || numPages < 1 || didInitialScrollRef.current) return;
+    didInitialScrollRef.current = true;
+    const target = clampPage(initialPageRef.current, numPages);
+    if (target <= 1) return;
+    armScrollLock(target);
+    currentPageRef.current = target;
+    setCurrentPage(target);
+    const frame = requestAnimationFrame(() => scrollPageIntoView(target, "auto"));
+    return () => cancelAnimationFrame(frame);
+  }, [armScrollLock, pdfDoc, numPages, scrollPageIntoView]);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport || numPages < 1 || typeof IntersectionObserver === "undefined") {
+      return;
+    }
+
+    const ratios = new Map<number, number>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const page = Number((entry.target as HTMLElement).dataset.pdfPage);
+          if (!page) continue;
+          ratios.set(page, entry.isIntersecting ? entry.intersectionRatio : 0);
+        }
+
+        if (scrollLockRef.current != null) return;
+
+        let bestPage = currentPageRef.current;
+        let bestRatio = -1;
+        for (const [page, ratio] of ratios) {
+          if (ratio > bestRatio || (ratio === bestRatio && page < bestPage)) {
+            bestRatio = ratio;
+            bestPage = page;
+          }
+        }
+        if (bestRatio > 0) publishPage(bestPage);
+      },
+      {
+        root: viewport,
+        threshold: [0, 0.15, 0.35, 0.55, 0.75, 1],
+      }
+    );
+
+    for (const el of pageRefs.current.values()) observer.observe(el);
+
+    const releaseLock = () => {
+      const locked = scrollLockRef.current;
+      if (locked == null) return;
+      const target = pageRefs.current.get(locked);
+      if (!target) {
+        scrollLockRef.current = null;
+        return;
+      }
+      const delta = Math.abs(
+        target.getBoundingClientRect().top - viewport.getBoundingClientRect().top
+      );
+      if (delta < 8) scrollLockRef.current = null;
+    };
+
+    const onScrollEnd = () => {
+      scrollLockRef.current = null;
+    };
+
+    viewport.addEventListener("scroll", releaseLock, { passive: true });
+    viewport.addEventListener("scrollend", onScrollEnd);
+
+    return () => {
+      observer.disconnect();
+      viewport.removeEventListener("scroll", releaseLock);
+      viewport.removeEventListener("scrollend", onScrollEnd);
+    };
+  }, [numPages, pdfDoc, publishPage, effectiveScale]);
+
+  const prevPage = useCallback(
+    () => goToPage(currentPageRef.current - 1),
+    [goToPage]
+  );
+  const nextPage = useCallback(
+    () => goToPage(currentPageRef.current + 1),
+    [goToPage]
+  );
 
   const zoomIn = useCallback(() => {
     setZoom((prev) => {
-      const current = typeof prev === "number" ? prev : calculateEffectiveZoom();
+      const current = typeof prev === "number" ? prev : fitScale();
       return Math.min(current + ZOOM_STEP, MAX_ZOOM);
     });
-  }, [calculateEffectiveZoom]);
+  }, [fitScale]);
 
   const zoomOut = useCallback(() => {
     setZoom((prev) => {
-      const current = typeof prev === "number" ? prev : calculateEffectiveZoom();
+      const current = typeof prev === "number" ? prev : fitScale();
       return Math.max(current - ZOOM_STEP, MIN_ZOOM);
     });
-  }, [calculateEffectiveZoom]);
+  }, [fitScale]);
 
   const resetZoom = useCallback(() => setZoom(FIT_WIDTH_ZOOM), []);
 
@@ -295,52 +457,17 @@ export function PdfPageViewer({
     }
   }, [isFullscreen, isOverlayFullscreen, enterFullscreen, exitFullscreen]);
 
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    if (!viewport || numPages < 1) return;
-
-    const onWheel = (e: WheelEvent) => {
-      const now = Date.now();
-      if (now - lastPageTurnRef.current < PAGE_TURN_COOLDOWN) {
-        e.preventDefault();
-        return;
-      }
-
-      const hasVerticalOverflow = viewport.scrollHeight > viewport.clientHeight + 1;
-      const atTop = viewport.scrollTop <= 1;
-      const atBottom =
-        viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 1;
-
-      if (hasVerticalOverflow && !((e.deltaY > 0 && atBottom) || (e.deltaY < 0 && atTop))) {
-        return;
-      }
-
-      e.preventDefault();
-      wheelDeltaRef.current += e.deltaY;
-
-      if (wheelDeltaRef.current > PAGE_TURN_THRESHOLD && currentPage < numPages) {
-        goToPage(currentPage + 1);
-        wheelDeltaRef.current = 0;
-        lastPageTurnRef.current = now;
-      } else if (wheelDeltaRef.current < -PAGE_TURN_THRESHOLD && currentPage > 1) {
-        goToPage(currentPage - 1);
-        wheelDeltaRef.current = 0;
-        lastPageTurnRef.current = now;
-      }
-    };
-
-    viewport.addEventListener("wheel", onWheel, { passive: false });
-    return () => viewport.removeEventListener("wheel", onWheel);
-  }, [currentPage, numPages, goToPage]);
+  const zoomedIn = typeof zoom === "number";
 
   const handleMouseDown = (e: React.MouseEvent) => {
-    if (e.button !== 0) return;
+    if (!zoomedIn || e.button !== 0) return;
     const viewport = viewportRef.current;
     if (!viewport) return;
     const hasOverflow =
       viewport.scrollWidth > viewport.clientWidth + 1 ||
       viewport.scrollHeight > viewport.clientHeight + 1;
     if (!hasOverflow) return;
+    e.preventDefault();
     setIsDragging(true);
     dragStartRef.current = {
       x: e.clientX,
@@ -367,9 +494,7 @@ export function PdfPageViewer({
   }, []);
 
   const displayZoom =
-    typeof zoom === "number"
-      ? `${Math.round(zoom * 100)}%`
-      : "Fit";
+    typeof zoom === "number" ? `${Math.round(zoom * 100)}%` : "Fit";
 
   const maxVisiblePages = 7;
   const pageButtons = (() => {
@@ -436,13 +561,13 @@ export function PdfPageViewer({
   return (
     <div
       ref={containerRef}
-      className={`pdf-page-viewer flex flex-col bg-gray-50 dark:bg-zinc-950/40 overflow-hidden ${
+      className={`pdf-page-viewer flex flex-col bg-[#525659] dark:bg-zinc-950 overflow-hidden print:hidden ${
         isOverlayFullscreen
           ? "fixed inset-0 z-50 h-screen w-screen rounded-none"
           : `rounded-xl ${className}`
       }`}
     >
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-black/10 dark:border-zinc-800 bg-white dark:bg-zinc-950">
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -471,9 +596,7 @@ export function PdfPageViewer({
           <button
             type="button"
             onClick={zoomOut}
-            disabled={
-              typeof zoom === "number" && zoom <= MIN_ZOOM
-            }
+            disabled={typeof zoom === "number" && zoom <= MIN_ZOOM}
             className="inline-flex items-center justify-center w-7 h-7 rounded-md text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed"
             aria-label="Zoom out"
           >
@@ -518,31 +641,55 @@ export function PdfPageViewer({
 
       <div
         ref={viewportRef}
-        className={`flex-1 overflow-auto overscroll-contain p-4 flex items-start justify-center min-h-0 ${
-          isDragging ? "cursor-grabbing select-none" : typeof zoom === "number" ? "cursor-grab" : ""
+        data-pdf-viewport
+        className={`relative flex-1 min-h-0 overflow-auto overscroll-contain scroll-smooth ${
+          isDragging
+            ? "cursor-grabbing select-none"
+            : zoomedIn
+              ? "cursor-grab"
+              : ""
         }`}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={stopDragging}
         onMouseLeave={stopDragging}
       >
-        <div className="relative">
-          {renderingPage && (
-            <div className="absolute inset-0 flex items-center justify-center bg-white/60 dark:bg-zinc-900/60 z-10">
-              <Loader2 className="w-6 h-6 text-gray-400 animate-spin" />
-            </div>
-          )}
-          <canvas
-            ref={canvasRef}
-            onContextMenu={handleContextMenu}
-            className="block rounded-lg border border-gray-200 dark:border-zinc-700 bg-white shadow-sm select-none"
-            style={{ imageRendering: "auto" }}
-          />
+        {renderingPage && (
+          <div className="pointer-events-none absolute right-3 top-3 z-10">
+            <Loader2 className="w-4 h-4 text-white/80 animate-spin" />
+          </div>
+        )}
+        <div className="flex w-max min-w-full flex-col items-center gap-4 px-4 py-4">
+          {Array.from({ length: numPages }, (_, index) => {
+            const pageNumber = index + 1;
+            return (
+              <div
+                key={pageNumber}
+                data-pdf-page={pageNumber}
+                ref={(node) => {
+                  if (node) pageRefs.current.set(pageNumber, node);
+                  else pageRefs.current.delete(pageNumber);
+                }}
+                className="bg-white shadow-[0_1px_3px_rgba(0,0,0,0.18),0_8px_24px_rgba(0,0,0,0.12)]"
+              >
+                <canvas
+                  ref={(node) => {
+                    if (node) canvasRefs.current.set(pageNumber, node);
+                    else canvasRefs.current.delete(pageNumber);
+                  }}
+                  onContextMenu={handleContextMenu}
+                  draggable={false}
+                  className="block bg-white select-none"
+                  style={{ imageRendering: "auto" }}
+                />
+              </div>
+            );
+          })}
         </div>
       </div>
 
       {numPages > 0 && (
-        <div className="shrink-0 flex items-center justify-center gap-2 px-3 py-2 border-t border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+        <div className="shrink-0 flex items-center justify-center gap-2 px-3 py-2 border-t border-black/10 dark:border-zinc-800 bg-white dark:bg-zinc-950">
           <button
             type="button"
             onClick={prevPage}
@@ -569,6 +716,7 @@ export function PdfPageViewer({
                   key={`page-${item}-${idx}`}
                   type="button"
                   onClick={() => goToPage(item)}
+                  aria-current={currentPage === item ? "page" : undefined}
                   className={`min-w-7 h-7 px-2 rounded text-[11px] font-medium transition-colors ${
                     currentPage === item
                       ? "bg-gray-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
