@@ -125,8 +125,8 @@ function HookContent() {
           </div>
 
           {/* DoqSeal Logo */}
-          <div className="w-20 h-20 rounded-2xl bg-[#2563eb] shadow-lg shadow-[#2563eb]/20 flex items-center justify-center rotate-3 animate-pulse-slow">
-            <img src="/doqseal_logo_white.svg" alt="DoqSeal" className="w-10 h-10" />
+          <div className="w-20 h-20 rounded-2xl bg-[#2563eb] shadow-lg shadow-[#2563eb]/20 flex items-center justify-center rotate-3 animate-pulse-slow px-2">
+            <img src="/doqseal_logo_white.svg" alt="DoqSeal" className="h-7 w-auto object-contain" />
           </div>
 
           {/* Particle Effects */}

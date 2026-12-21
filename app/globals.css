@@ -236,6 +236,165 @@ html.dark {
   select:disabled {
     opacity: 0.7;
   }
+
+  /* Slate backgrounds */
+  .bg-slate-50,
+  .bg-slate-100,
+  .bg-\[\#f1f5f9\] {
+    background-color: #1e293b !important;
+  }
+
+  .bg-slate-900 {
+    background-color: #0f172a !important;
+  }
+
+  /* Zinc backgrounds */
+  .bg-zinc-50,
+  .bg-zinc-100 {
+    background-color: #1e293b !important;
+  }
+
+  /* Slate text */
+  .text-slate-900 {
+    color: #f8fafc !important;
+  }
+
+  .text-slate-800 {
+    color: #e2e8f0 !important;
+  }
+
+  .text-slate-700 {
+    color: #e2e8f0 !important;
+  }
+
+  .text-slate-600 {
+    color: #cbd5e1 !important;
+  }
+
+  .text-slate-500 {
+    color: #94a3b8 !important;
+  }
+
+  /* Zinc text */
+  .text-zinc-900 {
+    color: #f8fafc !important;
+  }
+
+  .text-zinc-800 {
+    color: #e2e8f0 !important;
+  }
+
+  .text-zinc-700 {
+    color: #e2e8f0 !important;
+  }
+
+  .text-zinc-500,
+  .text-zinc-400 {
+    color: #94a3b8 !important;
+  }
+
+  /* Slate/Zinc borders */
+  .border-slate-100,
+  .border-slate-200 {
+    border-color: #1f2937 !important;
+  }
+
+  .border-slate-300 {
+    border-color: #334155 !important;
+  }
+
+  .border-zinc-100,
+  .border-zinc-200 {
+    border-color: #1f2937 !important;
+  }
+
+  .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+  .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+  .divide-zinc-100 > :not([hidden]) ~ :not([hidden]),
+  .divide-zinc-200 > :not([hidden]) ~ :not([hidden]) {
+    border-color: #1f2937 !important;
+  }
+
+  /* Hover states for slate/zinc */
+  .hover\:bg-slate-50:hover,
+  .hover\:bg-slate-100:hover,
+  .hover\:bg-zinc-50:hover {
+    background-color: rgb(30 41 59 / 0.65) !important;
+  }
+
+  .hover\:text-slate-900:hover,
+  .hover\:text-zinc-900:hover {
+    color: #ffffff !important;
+  }
+
+  /* Legal page table cells in dark mode */
+  table th,
+  table td {
+    border-color: #374151 !important;
+  }
+
+  table thead tr,
+  table tbody tr {
+    background-color: transparent !important;
+  }
+
+  table th {
+    background-color: rgb(30 41 59 / 0.5) !important;
+  }
+}
+
+/* Print styles for legal documents */
+@media print {
+  html.dark {
+    color-scheme: light !important;
+  }
+
+  html.dark body,
+  html.dark .bg-zinc-50,
+  html.dark .bg-slate-50,
+  html.dark .bg-\[\#f1f5f9\],
+  html.dark .bg-white {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  html.dark .text-black,
+  html.dark .text-zinc-900,
+  html.dark .text-slate-900,
+  html.dark .text-zinc-800,
+  html.dark .text-slate-800,
+  html.dark .text-zinc-700,
+  html.dark .text-slate-700 {
+    color: #000000 !important;
+  }
+
+  html.dark .text-zinc-500,
+  html.dark .text-slate-500,
+  html.dark .text-zinc-400,
+  html.dark .text-slate-400,
+  html.dark .text-gray-500,
+  html.dark .text-gray-400 {
+    color: #374151 !important;
+  }
+
+  html.dark .border-zinc-100,
+  html.dark .border-zinc-200,
+  html.dark .border-slate-100,
+  html.dark .border-slate-200,
+  html.dark .border-gray-100,
+  html.dark .border-gray-200 {
+    border-color: #d1d5db !important;
+  }
+
+  html.dark table th,
+  html.dark table td {
+    border-color: #d1d5db !important;
+    background-color: transparent !important;
+  }
+
+  html.dark table th {
+    background-color: #f3f4f6 !important;
+  }
 }
 
 /* Signing studio — smooth scroll & GPU-friendly zoom layer */

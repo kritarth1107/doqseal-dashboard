@@ -93,38 +93,38 @@ export function RequestLinkForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-8 max-w-3xl">
       {error && (
-        <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
+        <div className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 rounded-lg px-3 py-2">
           {error}
         </div>
       )}
 
-      <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-        <h2 className="text-sm font-semibold text-slate-900">Basics</h2>
+      <section className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-6 space-y-4">
+        <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Basics</h2>
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-slate-600">Title</span>
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Title</span>
           <input
             required
             value={values.title}
             onChange={(e) => setValues({ ...values, title: e.target.value })}
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm"
+            className="w-full px-3 py-2 border border-slate-200 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
             placeholder="Vendor onboarding pack"
           />
         </label>
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-slate-600">Description</span>
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Description</span>
           <textarea
             value={values.description}
             onChange={(e) =>
               setValues({ ...values, description: e.target.value })
             }
             rows={3}
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm"
+            className="w-full px-3 py-2 border border-slate-200 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
             placeholder="Shown to the person uploading"
           />
         </label>
         <div className="grid sm:grid-cols-2 gap-4">
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-slate-600">
+            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
               Attach to project (optional)
             </span>
             <select
@@ -132,7 +132,7 @@ export function RequestLinkForm({
               onChange={(e) =>
                 setValues({ ...values, projectId: e.target.value })
               }
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white"
+              className="w-full px-3 py-2 border border-slate-200 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-800 text-slate-900 dark:text-slate-100"
             >
               <option value="">Document Drive only</option>
               {projects.map((p) => (
@@ -143,7 +143,7 @@ export function RequestLinkForm({
             </select>
           </label>
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-slate-600">
+            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
               Expires at (optional)
             </span>
             <input
@@ -152,15 +152,15 @@ export function RequestLinkForm({
               onChange={(e) =>
                 setValues({ ...values, expiresAt: e.target.value })
               }
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm"
+              className="w-full px-3 py-2 border border-slate-200 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-800 text-slate-900 dark:text-slate-100"
             />
           </label>
         </div>
       </section>
 
-      <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+      <section className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-6 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-900">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             Document requirements
           </h2>
           <button
@@ -174,21 +174,21 @@ export function RequestLinkForm({
         {values.requirements.map((req, index) => (
           <div
             key={index}
-            className="border border-slate-100 rounded-xl p-4 space-y-3 bg-slate-50/50"
+            className="border border-slate-100 dark:border-zinc-700 rounded-xl p-4 space-y-3 bg-slate-50/50 dark:bg-zinc-800/50"
           >
             <div className="flex gap-2">
               <input
                 required
                 value={req.label}
                 onChange={(e) => updateReq(index, { label: e.target.value })}
-                className="flex-1 px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white"
+                className="flex-1 px-3 py-2 border border-slate-200 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 placeholder="Document title (e.g. Passport)"
               />
               {values.requirements.length > 1 && (
                 <button
                   type="button"
                   onClick={() => removeReq(index)}
-                  className="p-2 text-slate-400 hover:text-red-600"
+                  className="p-2 text-slate-400 hover:text-red-600 dark:hover:text-red-400"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -199,12 +199,12 @@ export function RequestLinkForm({
               onChange={(e) =>
                 updateReq(index, { description: e.target.value })
               }
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white"
+              className="w-full px-3 py-2 border border-slate-200 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               placeholder="Optional help text"
             />
             <div className="grid sm:grid-cols-2 gap-3">
               <label className="block space-y-1">
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-slate-500 dark:text-slate-400">
                   Allowed extensions (comma-separated)
                 </span>
                 <input
@@ -212,11 +212,11 @@ export function RequestLinkForm({
                   onChange={(e) =>
                     updateReq(index, { allowedExtensions: e.target.value })
                   }
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white"
+                  className="w-full px-3 py-2 border border-slate-200 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                   placeholder="pdf,jpg,png"
                 />
               </label>
-              <label className="flex items-center gap-2 mt-5 text-sm text-slate-700">
+              <label className="flex items-center gap-2 mt-5 text-sm text-slate-700 dark:text-slate-300">
                 <input
                   type="checkbox"
                   checked={req.required}
@@ -231,8 +231,8 @@ export function RequestLinkForm({
         ))}
       </section>
 
-      <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
-        <h2 className="text-sm font-semibold text-slate-900">
+      <section className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-6 space-y-3">
+        <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
           Identity & verification
         </h2>
         {(
@@ -246,7 +246,7 @@ export function RequestLinkForm({
         ).map(([key, label]) => (
           <label
             key={key}
-            className="flex items-center gap-2 text-sm text-slate-700"
+            className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300"
           >
             <input
               type="checkbox"
@@ -264,7 +264,7 @@ export function RequestLinkForm({
             {label}
           </label>
         ))}
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           Mobile OTP sends only when MSG91 SMS is configured on the backend.
         </p>
       </section>

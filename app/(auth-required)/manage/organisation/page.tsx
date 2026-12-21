@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { OrganisationOverview } from "@/components/manage/OrganisationOverview";
-import { Users, Key, Shield, Plus } from "lucide-react";
+import { Users, Key, Plus } from "lucide-react";
 
 export default function OrganisationPage() {
   const cards = [
@@ -20,13 +20,6 @@ export default function OrganisationPage() {
         "Issue scoped API keys for contractors building against your document stack.",
       href: "/manage/api-keys",
       icon: Key,
-    },
-    {
-      title: "Compliance",
-      description:
-        "DPDP posture, audit evidence, and data processing agreements.",
-      href: "/analytics/compliance",
-      icon: Shield,
     },
   ];
 

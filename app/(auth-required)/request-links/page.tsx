@@ -105,7 +105,7 @@ export default function RequestLinksPage() {
   );
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#f8fafc] p-4 sm:p-8 pt-16 sm:pt-20">
+    <div className="flex-1 overflow-y-auto bg-slate-50 dark:bg-[#0b1220] p-4 sm:p-8 pt-16 sm:pt-20">
       <div className="max-w-6xl mx-auto">
         <PageHeader
           title="Request Links"
@@ -114,7 +114,7 @@ export default function RequestLinksPage() {
             <div className="flex gap-2">
               <Link
                 href="/request-links/domains"
-                className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg hover:bg-slate-50 dark:hover:bg-zinc-700"
               >
                 Custom domains
               </Link>
@@ -130,25 +130,25 @@ export default function RequestLinksPage() {
         />
 
         <div className="relative max-w-md mb-6">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-slate-500" />
           <input
             type="text"
             placeholder="Search links…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm outline-none focus:border-[#2563eb]"
+            className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-[#2563eb] placeholder:text-slate-400 dark:placeholder:text-slate-500"
           />
         </div>
 
         {loading ? (
           <ListRowsSkeleton rows={4} />
         ) : error ? (
-          <div className="text-sm text-red-600">{error}</div>
+          <div className="text-sm text-red-600 dark:text-red-400">{error}</div>
         ) : filtered.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-dashed border-slate-200 p-12 text-center">
-            <Link2 className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-            <p className="font-medium text-slate-800">No request links yet</p>
-            <p className="text-sm text-slate-500 mt-1 mb-4">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-dashed border-slate-200 dark:border-zinc-700 p-12 text-center">
+            <Link2 className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
+            <p className="font-medium text-slate-800 dark:text-slate-100">No request links yet</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-4">
               Create a link, share it, and collect documents securely.
             </p>
             <Link
@@ -159,20 +159,20 @@ export default function RequestLinksPage() {
             </Link>
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 overflow-hidden shadow-sm">
             {filtered.map((link) => (
               <div
                 key={link.requestLinkId}
-                className="p-5 border-b border-gray-100 last:border-0 hover:bg-gray-50/80 grid lg:grid-cols-12 gap-4 items-center"
+                className="p-5 border-b border-gray-100 dark:border-zinc-800 last:border-0 hover:bg-gray-50/80 dark:hover:bg-zinc-800/50 grid lg:grid-cols-12 gap-4 items-center"
               >
                 <div className="lg:col-span-5">
                   <Link
                     href={`/request-links/${link.requestLinkId}`}
-                    className="font-semibold text-slate-900 hover:text-[#2563eb]"
+                    className="font-semibold text-slate-900 dark:text-slate-100 hover:text-[#2563eb]"
                   >
                     {link.title}
                   </Link>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                     {link.requirements.map((r) => r.label).join(" · ") ||
                       "No requirements"}
                   </p>
@@ -181,10 +181,10 @@ export default function RequestLinksPage() {
                   <span
                     className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${
                       displayStatus(link) === "active"
-                        ? "bg-emerald-50 text-emerald-700"
+                        ? "bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400"
                         : displayStatus(link) === "expired"
-                          ? "bg-slate-100 text-slate-600"
-                          : "bg-amber-50 text-amber-700"
+                          ? "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                          : "bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400"
                     }`}
                   >
                     {displayStatus(link)}
@@ -194,10 +194,10 @@ export default function RequestLinksPage() {
                   <button
                     type="button"
                     onClick={() => handleCopy(link)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-slate-200 rounded-lg bg-white hover:bg-slate-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700"
                   >
                     {copiedId === link.requestLinkId ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     ) : (
                       <Copy className="w-3.5 h-3.5" />
                     )}
@@ -207,7 +207,7 @@ export default function RequestLinksPage() {
                     href={link.shareUrl || buildCollectShareUrl(link.slug)}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-slate-200 rounded-lg bg-white hover:bg-slate-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     Open
@@ -215,7 +215,7 @@ export default function RequestLinksPage() {
                   <button
                     type="button"
                     onClick={() => togglePause(link)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-slate-200 rounded-lg bg-white hover:bg-slate-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700"
                   >
                     {link.status === "active" ? (
                       <Pause className="w-3.5 h-3.5" />

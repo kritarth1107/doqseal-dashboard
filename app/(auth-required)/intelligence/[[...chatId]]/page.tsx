@@ -14,14 +14,14 @@ import {
   Square,
 } from "lucide-react";
 import { toast } from "sonner";
-import chatTitlesData from "@/utils/new_chat_titles.json";
+import { pickDashboardGreeting, getDayPeriod } from "@/lib/dashboard-greetings";
+import { withOrgHeaders } from "@/lib/client-api";
 import { UploadModal } from "@/components/UploadModal";
 import { AssistantMessage, UserMessage } from "@/components/intelligence/ChatMessage";
 import { DocumentPreviewPanel, type PreviewDocument } from "@/components/intelligence/DocumentPreviewPanel";
 import { useChatHistory } from "@/components/intelligence/ChatHistoryFrame";
 import { Shimmer } from "@/components/ui/Shimmer";
 import { useAuth } from "@/components/AuthProvider";
-import { withOrgHeaders } from "@/lib/client-api";
 import { isPrescriptionProject } from "@/lib/project-config";
 import {
   fetchConversation,
@@ -29,77 +29,12 @@ import {
 } from "@/lib/chat-history";
 import { sendChat, type ChatRunState } from "@/lib/chat-stream";
 
-type Highlight = {
-  word: string;
-  type: "pill" | "bold";
-  variant: string;
-  icon?: string;
-};
-
-type Greeting = {
-  id: string;
-  text: string;
-  alert: boolean;
-  variant: string;
-  highlights: Highlight[];
-};
-
 type Message = StoredChatMessage;
 
-const renderGreetingText = (greeting: Greeting) => {
-  let parts: React.ReactNode[] = [greeting.text];
-
-  greeting.highlights?.forEach((highlight, idx) => {
-    const newParts: React.ReactNode[] = [];
-    parts.forEach((part, partIdx) => {
-      if (typeof part === "string") {
-        const subParts = part.split(highlight.word);
-        subParts.forEach((sp, i) => {
-          newParts.push(sp);
-          if (i < subParts.length - 1) {
-            const variantStyles =
-              (chatTitlesData.pill_variants as Record<string, { bg: string; text: string; border: string }>)[
-                highlight.variant
-              ] || (chatTitlesData.pill_variants as Record<string, { bg: string; text: string; border: string }>).info;
-
-            if (highlight.type === "pill") {
-              newParts.push(
-                <span
-                  key={`pill-${highlight.word}-${idx}-${partIdx}-${i}`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-base sm:text-lg font-sans font-medium border whitespace-nowrap align-text-bottom mx-1 shadow-sm transition-all hover:scale-105 cursor-default translate-y-[-2px]"
-                  style={{
-                    backgroundColor: variantStyles.bg,
-                    color: variantStyles.text,
-                    borderColor: variantStyles.border,
-                  }}
-                >
-                  {highlight.icon && (
-                    <span className="text-[1.1em] drop-shadow-sm">{highlight.icon}</span>
-                  )}
-                  {highlight.word}
-                </span>
-              );
-            } else if (highlight.type === "bold") {
-              newParts.push(
-                <strong
-                  key={`bold-${highlight.word}-${idx}-${partIdx}-${i}`}
-                  className="font-semibold transition-colors hover:opacity-80 cursor-default"
-                  style={{ color: variantStyles.text }}
-                >
-                  {highlight.word}
-                </strong>
-              );
-            }
-          }
-        });
-      } else {
-        newParts.push(part);
-      }
-    });
-    parts = newParts;
-  });
-
-  return parts;
+type OrgStats = {
+  documentsCount?: number;
+  documentCount?: number;
+  pendingJobs?: number;
 };
 
 type ProjectSummary = {
@@ -122,20 +57,21 @@ const NewSearchPage = () => {
 
   const [query, setQuery] = useState("");
   const [isMounted, setIsMounted] = useState(false);
-  const [greeting, setGreeting] = useState<Greeting | null>(null);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
   const history = useChatHistory();
   const [previewDoc, setPreviewDoc] = useState<PreviewDocument | null>(null);
+  const [orgStats, setOrgStats] = useState<OrgStats | null>(null);
   const createdChatId = useRef<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const greetingIndex = useRef<number | null>(null);
   const firstName = (() => {
     const raw = userData?.name?.trim() || "";
     if (!raw || /doqseal user/i.test(raw)) return "there";
     return raw.split(/\s+/)[0];
   })();
+
+  const greeting = pickDashboardGreeting(firstName);
 
   const chatHref = (id?: string | null, project?: string) => {
     const base = id ? `/intelligence/${id}` : "/intelligence";
@@ -147,17 +83,18 @@ const NewSearchPage = () => {
   const inChat = messages.length > 0;
 
   useEffect(() => {
-    const greetingsList = chatTitlesData.greetings as Greeting[];
-    if (greetingIndex.current == null) {
-      greetingIndex.current = Math.floor(Math.random() * greetingsList.length);
-    }
-    const picked = greetingsList[greetingIndex.current];
-    setGreeting({
-      ...picked,
-      text: picked.text.replaceAll("{name}", firstName),
-    });
     setIsMounted(true);
-  }, [firstName]);
+  }, []);
+
+  useEffect(() => {
+    if (!activeOrgId) return;
+    fetch(`/api/organisations/${activeOrgId}/stats`, withOrgHeaders(activeOrgId))
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.stats) setOrgStats(data.stats);
+      })
+      .catch(() => {/* ignore */});
+  }, [activeOrgId]);
 
   const startNewChat = () => {
     abortRef.current?.abort();
@@ -383,20 +320,30 @@ const NewSearchPage = () => {
           >
             {!inChat && (
               <div className="flex flex-col items-center gap-4 mb-10 text-center">
-                <div className="bg-[#2563eb] rounded-xl p-2.5 shadow-sm">
+                <div className="bg-[#2563eb] rounded-xl px-3 py-2 shadow-sm flex items-center justify-center">
                   <img
                     src="/doqseal_logo_white.svg"
                     alt="DoqSeal Logo"
-                    className="w-8 h-8 shrink-0"
+                    className="h-7 w-auto object-contain shrink-0"
                   />
                 </div>
-                <h1
-                  className={`text-3xl sm:text-[2rem] font-serif text-[#333] dark:text-slate-100 tracking-tight leading-snug max-w-[90%] transition-all duration-700 ${
+                <div
+                  className={`transition-all duration-700 ${
                     isMounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
                   }`}
                 >
-                  {greeting && renderGreetingText(greeting)}
-                </h1>
+                  <h1 className="text-3xl sm:text-[2rem] font-serif text-[#333] dark:text-slate-100 tracking-tight leading-snug">
+                    {greeting.title}
+                  </h1>
+                  <p className="text-sm text-gray-500 dark:text-slate-400 mt-2 max-w-md mx-auto">
+                    {project
+                      ? `Ask about ${project.name}`
+                      : (orgStats?.documentsCount ?? orgStats?.documentCount) != null &&
+                        ((orgStats?.documentsCount ?? orgStats?.documentCount) ?? 0) > 0
+                        ? `${orgStats?.documentsCount ?? orgStats?.documentCount} documents in your workspace — search, ask, or upload.`
+                        : "Upload your first document or ask anything about your workspace."}
+                  </p>
+                </div>
               </div>
             )}
 

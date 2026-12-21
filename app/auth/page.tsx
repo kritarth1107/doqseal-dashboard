@@ -277,9 +277,9 @@ function AuthContent() {
 
                 <p className="text-center text-[13px] text-zinc-500 dark:text-slate-400 leading-relaxed px-2">
                     By clicking continue, you agree to our{' '}
-                    <a href="#" className="underline decoration-zinc-300 dark:decoration-slate-600 hover:text-zinc-900 dark:hover:text-slate-100 transition-colors">Terms of Service</a>
+                    <a href="/legal/terms-of-service" className="underline decoration-zinc-300 dark:decoration-slate-600 hover:text-zinc-900 dark:hover:text-slate-100 transition-colors">Terms of Service</a>
                     {' '}and{' '}
-                    <a href="#" className="underline decoration-zinc-300 dark:decoration-slate-600 hover:text-zinc-900 dark:hover:text-slate-100 transition-colors">Privacy Policy</a>.
+                    <a href="/legal/privacy-policy" className="underline decoration-zinc-300 dark:decoration-slate-600 hover:text-zinc-900 dark:hover:text-slate-100 transition-colors">Privacy Policy</a>.
                 </p>
             </div>
         </div>

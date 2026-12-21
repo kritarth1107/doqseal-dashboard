@@ -45,9 +45,9 @@ function MobileBridgeContent() {
   }, [searchParams, router]);
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-zinc-50 px-6">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-zinc-50 dark:bg-[#0b1220] px-6">
       <Loader2 className="w-8 h-8 animate-spin text-[#2563eb] mb-4" />
-      <p className="text-sm font-medium text-zinc-800">
+      <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
         {error ? error : "Returning to DoqSeal…"}
       </p>
       {error ? (
@@ -66,7 +66,7 @@ export default function MobileBridgePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-zinc-50">
+        <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-[#0b1220]">
           <Loader2 className="w-8 h-8 animate-spin text-[#2563eb]" />
         </div>
       }

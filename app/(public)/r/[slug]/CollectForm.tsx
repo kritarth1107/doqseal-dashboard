@@ -203,7 +203,7 @@ export default function CollectForm() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 px-4 py-16">
+      <div className="min-h-screen bg-slate-50 dark:bg-[#0b1220] px-4 py-16">
         <div className="max-w-xl mx-auto">
           <FormSkeleton fields={4} />
         </div>
@@ -213,12 +213,12 @@ export default function CollectForm() {
 
   if (loadError || !link) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6">
+      <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50 dark:bg-[#0b1220]">
         <div className="max-w-md text-center space-y-2">
-          <h1 className="text-xl font-semibold text-slate-900">
+          <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
             Link unavailable
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             {loadError || "This collection link is not active."}
           </p>
         </div>
@@ -228,13 +228,13 @@ export default function CollectForm() {
 
   if (done) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6">
+      <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50 dark:bg-[#0b1220]">
         <div className="max-w-md text-center space-y-3">
-          <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
-          <h1 className="text-2xl font-semibold text-slate-900">
+          <CheckCircle2 className="w-12 h-12 text-emerald-600 dark:text-emerald-400 mx-auto" />
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">
             Documents received
           </h1>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             Thanks — your files were sent securely to {brandName}.
           </p>
         </div>
@@ -243,7 +243,7 @@ export default function CollectForm() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#0b1220]">
       <div className="bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 text-white">
         <div className="max-w-xl mx-auto px-4 py-10 sm:py-14">
           <div className="flex items-center gap-3 mb-6">
@@ -278,23 +278,23 @@ export default function CollectForm() {
         onSubmit={onSubmit}
         className="max-w-xl mx-auto px-4 -mt-6 pb-16 space-y-5"
       >
-        <section className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-4">
-          <h2 className="text-sm font-semibold text-slate-900">Your details</h2>
+        <section className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-sm p-5 sm:p-6 space-y-4">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Your details</h2>
           {link.settings.collectName && (
             <label className="block space-y-1">
-              <span className="text-xs text-slate-600">Full name</span>
+              <span className="text-xs text-slate-600 dark:text-slate-400">Full name</span>
               <input
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm"
+                className="w-full px-3 py-2 border border-slate-200 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-800 text-slate-900 dark:text-slate-100"
               />
             </label>
           )}
           {link.settings.requireEmail && (
             <div className="space-y-2">
               <label className="block space-y-1">
-                <span className="text-xs text-slate-600">Email</span>
+                <span className="text-xs text-slate-600 dark:text-slate-400">Email</span>
                 <input
                   required
                   type="email"
@@ -304,7 +304,7 @@ export default function CollectForm() {
                     setEmailProof(null);
                     setEmailChallenge(null);
                   }}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-slate-200 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-800 text-slate-900 dark:text-slate-100"
                 />
               </label>
               {link.settings.verifyEmail && (
@@ -315,7 +315,7 @@ export default function CollectForm() {
                         type="button"
                         disabled={otpBusy || !email}
                         onClick={() => requestOtp("email")}
-                        className="px-3 py-2 text-xs font-medium border border-slate-200 rounded-lg"
+                        className="px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800"
                       >
                         Send email OTP
                       </button>
@@ -325,13 +325,13 @@ export default function CollectForm() {
                             value={emailOtp}
                             onChange={(e) => setEmailOtp(e.target.value)}
                             placeholder="OTP"
-                            className="px-3 py-2 border border-slate-200 rounded-lg text-sm w-28"
+                            className="px-3 py-2 border border-slate-200 dark:border-zinc-700 rounded-lg text-sm w-28 bg-white dark:bg-zinc-800 text-slate-900 dark:text-slate-100"
                           />
                           <button
                             type="button"
                             disabled={otpBusy}
                             onClick={() => verifyOtp("email")}
-                            className="px-3 py-2 text-xs font-medium bg-slate-900 text-white rounded-lg"
+                            className="px-3 py-2 text-xs font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg"
                           >
                             Verify
                           </button>
@@ -339,7 +339,7 @@ export default function CollectForm() {
                       )}
                     </>
                   ) : (
-                    <p className="text-xs text-emerald-700">Email verified</p>
+                    <p className="text-xs text-emerald-700 dark:text-emerald-400">Email verified</p>
                   )}
                 </div>
               )}
@@ -348,7 +348,7 @@ export default function CollectForm() {
           {link.settings.requireMobile && (
             <div className="space-y-2">
               <label className="block space-y-1">
-                <span className="text-xs text-slate-600">Mobile</span>
+                <span className="text-xs text-slate-600 dark:text-slate-400">Mobile</span>
                 <input
                   required
                   value={mobile}
@@ -357,7 +357,7 @@ export default function CollectForm() {
                     setMobileProof(null);
                     setMobileChallenge(null);
                   }}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-slate-200 dark:border-zinc-700 rounded-lg text-sm bg-white dark:bg-zinc-800 text-slate-900 dark:text-slate-100"
                   placeholder="+91…"
                 />
               </label>
@@ -369,7 +369,7 @@ export default function CollectForm() {
                         type="button"
                         disabled={otpBusy || !mobile}
                         onClick={() => requestOtp("mobile")}
-                        className="px-3 py-2 text-xs font-medium border border-slate-200 rounded-lg"
+                        className="px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800"
                       >
                         Send SMS OTP
                       </button>
@@ -379,13 +379,13 @@ export default function CollectForm() {
                             value={mobileOtp}
                             onChange={(e) => setMobileOtp(e.target.value)}
                             placeholder="OTP"
-                            className="px-3 py-2 border border-slate-200 rounded-lg text-sm w-28"
+                            className="px-3 py-2 border border-slate-200 dark:border-zinc-700 rounded-lg text-sm w-28 bg-white dark:bg-zinc-800 text-slate-900 dark:text-slate-100"
                           />
                           <button
                             type="button"
                             disabled={otpBusy}
                             onClick={() => verifyOtp("mobile")}
-                            className="px-3 py-2 text-xs font-medium bg-slate-900 text-white rounded-lg"
+                            className="px-3 py-2 text-xs font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg"
                           >
                             Verify
                           </button>
@@ -393,7 +393,7 @@ export default function CollectForm() {
                       )}
                     </>
                   ) : (
-                    <p className="text-xs text-emerald-700">Mobile verified</p>
+                    <p className="text-xs text-emerald-700 dark:text-emerald-400">Mobile verified</p>
                   )}
                 </div>
               )}
@@ -401,19 +401,19 @@ export default function CollectForm() {
           )}
         </section>
 
-        <section className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-4">
-          <h2 className="text-sm font-semibold text-slate-900">Documents</h2>
+        <section className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-sm p-5 sm:p-6 space-y-4">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Documents</h2>
           {link.requirements.map((req) => (
             <label
               key={req.requirementId}
-              className="block border border-slate-100 rounded-xl p-4 space-y-2 bg-slate-50/60"
+              className="block border border-slate-100 dark:border-zinc-700 rounded-xl p-4 space-y-2 bg-slate-50/60 dark:bg-zinc-800/50"
             >
-              <span className="text-sm font-medium text-slate-900">
+              <span className="text-sm font-medium text-slate-900 dark:text-slate-100">
                 {req.label}
                 {req.required !== false ? " *" : ""}
               </span>
               {req.description && (
-                <span className="block text-xs text-slate-500">
+                <span className="block text-xs text-slate-500 dark:text-slate-400">
                   {req.description}
                 </span>
               )}
@@ -427,15 +427,15 @@ export default function CollectForm() {
                     [req.requirementId]: e.target.files?.[0] || null,
                   }))
                 }
-                className="block w-full text-sm text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-900 file:text-white file:text-xs"
+                className="block w-full text-sm text-slate-600 dark:text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-900 dark:file:bg-slate-100 file:text-white dark:file:text-slate-900 file:text-xs"
               />
             </label>
           ))}
         </section>
 
-        <section className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-3">
-          <h2 className="text-sm font-semibold text-slate-900">Consent</h2>
-          <label className="flex items-start gap-2 text-sm text-slate-700">
+        <section className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-sm p-5 sm:p-6 space-y-3">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Consent</h2>
+          <label className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300">
             <input
               type="checkbox"
               checked={consentPrivacy}
@@ -454,7 +454,7 @@ export default function CollectForm() {
               </Link>
             </span>
           </label>
-          <label className="flex items-start gap-2 text-sm text-slate-700">
+          <label className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300">
             <input
               type="checkbox"
               checked={consentTerms}
@@ -473,7 +473,7 @@ export default function CollectForm() {
               </Link>
             </span>
           </label>
-          <label className="flex items-start gap-2 text-sm text-slate-700">
+          <label className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300">
             <input
               type="checkbox"
               checked={consentDpa}
@@ -495,7 +495,7 @@ export default function CollectForm() {
         </section>
 
         {error && (
-          <p className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
+          <p className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 rounded-lg px-3 py-2">
             {error}
           </p>
         )}
@@ -513,7 +513,7 @@ export default function CollectForm() {
           {submitting ? "Uploading…" : "Submit documents"}
         </button>
 
-        <p className="text-center text-[11px] text-slate-400">
+        <p className="text-center text-[11px] text-slate-400 dark:text-slate-500">
           Powered by DoqSeal · Secure document collection
         </p>
       </form>

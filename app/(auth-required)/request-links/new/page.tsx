@@ -38,11 +38,11 @@ export default function NewRequestLinkPage() {
   }, [activeOrgId]);
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#f8fafc] p-4 sm:p-8 pt-16 sm:pt-20">
+    <div className="flex-1 overflow-y-auto bg-slate-50 dark:bg-[#0b1220] p-4 sm:p-8 pt-16 sm:pt-20">
       <div className="max-w-6xl mx-auto">
         <Link
           href="/request-links"
-          className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800 mb-4"
+          className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 mb-4"
         >
           <ChevronLeft className="w-4 h-4" /> Back
         </Link>
