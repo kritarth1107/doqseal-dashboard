@@ -505,8 +505,8 @@ export function DocumentDetailView({
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-[#f8fafc] dark:bg-[#0b1220]">
       {/* Header */}
-      <div className="border-b border-gray-200 dark:border-zinc-800 px-6 py-4 pt-16 sm:pt-20 shrink-0 bg-white dark:bg-[#111827]">
-        <div className="w-full">
+      <div className="border-b border-gray-200 dark:border-zinc-800 px-4 sm:px-8 py-4 pt-16 sm:pt-20 shrink-0 bg-white dark:bg-[#111827]">
+        <div className="max-w-6xl mx-auto w-full">
           <Link
             href={backHref}
             className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-slate-200 mb-3"
@@ -603,11 +603,11 @@ export function DocumentDetailView({
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto px-6 py-5">
-        <div className="w-full">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-5">
+        <div className="max-w-6xl mx-auto w-full">
           {activeTab === "extraction" ? (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 h-full">
-              <div className="lg:col-span-6 xl:col-span-7">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+              <div className="lg:col-span-6 xl:col-span-7 min-w-0">
                 <div className="border border-gray-200 dark:border-zinc-800 rounded-xl overflow-hidden bg-white dark:bg-zinc-950/40 h-[600px] lg:h-[calc(100vh-280px)] lg:min-h-[500px] flex flex-col">
                   <div className="flex items-center justify-between px-3 py-2 border-b border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs shrink-0">
                     <span className="text-gray-500 dark:text-zinc-400">Preview</span>
@@ -645,8 +645,8 @@ export function DocumentDetailView({
               </div>
 
               {/* Extracted Data - Right Column */}
-              <div className="lg:col-span-6 xl:col-span-5">
-                <div className="lg:h-[calc(100vh-280px)] lg:min-h-[500px] overflow-hidden">
+              <div className="lg:col-span-6 xl:col-span-5 min-w-0">
+                <div className="h-[600px] lg:h-[calc(100vh-280px)] lg:min-h-[500px] overflow-hidden">
                   {hasFields ? (
                     <ExtractionFieldsPanel
                       data={extracted!}

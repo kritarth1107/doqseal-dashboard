@@ -1,12 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, ChevronDown, Copy, Download } from "lucide-react";
+import { Check, Copy, Download } from "lucide-react";
 import { toast } from "sonner";
 import {
   DATA_FORMATS,
   DataFormat,
-  FormatInfo,
   formatData,
   countLines,
   countBytes,
@@ -436,7 +435,6 @@ function HighlightedCode({
 export function RawDataViewer({ data, documentName, documentId }: Props) {
   const [format, setFormat] = useState<DataFormat>("json");
   const [copied, setCopied] = useState(false);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
 
   const selectedFormat = DATA_FORMATS.find((f) => f.id === format) ?? DATA_FORMATS[0];
   const content = useMemo(() => formatData(data, format), [data, format]);
@@ -466,70 +464,36 @@ export function RawDataViewer({ data, documentName, documentId }: Props) {
     URL.revokeObjectURL(url);
   };
 
-  const handleSelectFormat = (f: FormatInfo) => {
-    setFormat(f.id);
-    setDropdownOpen(false);
-  };
-
   const isDark =
     typeof document !== "undefined" &&
     document.documentElement.classList.contains("dark");
 
   return (
-    <div className="border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden bg-white dark:bg-zinc-950/60">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-zinc-100 dark:border-zinc-800">
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setDropdownOpen(!dropdownOpen)}
-              className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
-            >
-              {selectedFormat.label}
-              <ChevronDown className="w-4 h-4 text-zinc-500" />
-            </button>
-
-            {dropdownOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => setDropdownOpen(false)}
-                />
-                <div className="absolute left-0 top-full mt-1 z-20 w-72 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg shadow-xl overflow-hidden">
-                  {DATA_FORMATS.map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => handleSelectFormat(f)}
-                      className={`w-full text-left px-4 py-2.5 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors ${
-                        f.id === format ? "bg-zinc-50 dark:bg-zinc-800" : ""
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                          {f.label}
-                        </span>
-                        <code className="text-[10px] px-1.5 py-0.5 bg-zinc-100 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400 rounded">
-                          {f.extension}
-                        </code>
-                      </div>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                        {f.hint}
-                      </p>
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
+    <div className="border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-visible bg-white dark:bg-zinc-950/60">
+      <div className="overflow-visible rounded-t-xl px-4 py-3 border-b border-zinc-100 dark:border-zinc-800">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Data format">
+            {DATA_FORMATS.map((f) => {
+              const active = f.id === format;
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFormat(f.id)}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-full border transition-colors ${
+                    active
+                      ? "bg-gray-900 text-white border-gray-900 dark:bg-zinc-100 dark:text-zinc-900 dark:border-zinc-100"
+                      : "bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-300 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="text-xs text-zinc-500 dark:text-zinc-400">
-            {lineCount} lines · {formatByteSize(byteCount)}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={handleCopy}
@@ -555,11 +519,20 @@ export function RawDataViewer({ data, documentName, documentId }: Props) {
             <Download className="w-3.5 h-3.5" />
             Download {selectedFormat.label}
           </button>
+          </div>
         </div>
+        <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+          <span className="font-medium text-zinc-700 dark:text-zinc-200">
+            {selectedFormat.label}
+          </span>
+          <span className="mx-1.5 text-zinc-300 dark:text-zinc-600">·</span>
+          {selectedFormat.hint}
+          <span className="mx-1.5 text-zinc-300 dark:text-zinc-600">·</span>
+          {lineCount} lines · {formatByteSize(byteCount)}
+        </p>
       </div>
 
-      {/* Code content */}
-      <div className="p-4 text-[12px] font-mono overflow-x-auto max-h-[70vh] bg-zinc-50 dark:bg-zinc-900/50">
+      <div className="rounded-b-xl p-4 text-[12px] font-mono overflow-x-auto overflow-y-auto max-h-[70vh] bg-zinc-50 dark:bg-zinc-900/50">
         <HighlightedCode tokens={tokens} isDark={isDark} />
       </div>
     </div>
