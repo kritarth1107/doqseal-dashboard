@@ -29,29 +29,39 @@ export function DocumentPreviewPanel({
 }) {
   const [loaded, setLoaded] = useState<LoadedDoc | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fetchingId, setFetchingId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    setLoaded(null);
-    setError(null);
-    fetch(`/api/documents/${doc.id}`)
-      .then(async (res) => {
+    const controller = new AbortController();
+
+    (async () => {
+      setFetchingId(doc.id);
+      try {
+        const res = await fetch(`/api/documents/${doc.id}`, {
+          signal: controller.signal,
+        });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Could not open this document");
-        return data as LoadedDoc;
-      })
-      .then((data) => {
-        if (!cancelled) setLoaded(data);
-      })
-      .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Could not open this document");
+          setLoaded(data as LoadedDoc);
+          setError(null);
         }
-      });
+      } catch (err: unknown) {
+        if (!cancelled && !(err instanceof DOMException && err.name === "AbortError")) {
+          setError(err instanceof Error ? err.message : "Could not open this document");
+          setLoaded(null);
+        }
+      }
+    })();
+
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [doc.id]);
+
+  const isLoading = fetchingId !== loaded?.id && !error;
 
   const title = loaded?.displayTitle?.trim() || loaded?.originalFilename || doc.title;
   const fileUrl = `/api/documents/${doc.id}/file`;
@@ -86,7 +96,7 @@ export function DocumentPreviewPanel({
       </div>
 
       <div className="document-preview-panel flex-1 min-h-0 overflow-auto p-4">
-        {!loaded && !error && (
+        {isLoading && (
           <div className="h-full min-h-[16rem]" aria-busy="true" aria-label="Loading document">
             <Shimmer className="h-full min-h-[16rem] w-full rounded-xl" />
           </div>
