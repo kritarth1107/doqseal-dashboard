@@ -332,7 +332,7 @@ export function PrivacySettings() {
           Organisation Data Export
         </h2>
         <p className="text-sm text-gray-500 dark:text-slate-400">
-          Download a JSON export of your organisation's data for portability or compliance purposes.
+          Download a JSON export of your organisation&apos;s data for portability or compliance purposes.
         </p>
         <button
           type="button"
@@ -350,7 +350,7 @@ export function PrivacySettings() {
           DPDP Data-Subject Erasure
         </h2>
         <p className="text-sm text-gray-500 dark:text-slate-400">
-          Anonymize a data subject's records (audit events, memberships) under DPDP erasure requests.
+          Anonymize a data subject&apos;s records (audit events, memberships) under DPDP erasure requests.
         </p>
 
         <div className="flex flex-col gap-3 p-5 bg-white dark:bg-zinc-900 rounded-xl border border-gray-200 dark:border-zinc-800">
